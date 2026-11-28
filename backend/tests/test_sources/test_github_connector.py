@@ -177,6 +177,31 @@ class TestConditionalRequests:
         gh.fetch("https://github.com/o/r/releases", "releases", token="")
         assert stored
 
+    def test_etag_not_stored_when_later_page_fails(self, monkeypatch):
+        """第 1 页成功即落库 ETag、后续页失败时该批被丢弃而缓存已更新——
+        下次执行命中 304「无变化」，失败页的条目静默丢失直到上游再变更。
+        缓存必须与成功的抓取一起持久化。"""
+        stored = {}
+        monkeypatch.setattr(gh, "_load_etag", lambda url: None)
+        monkeypatch.setattr(gh, "_store_etag", lambda url, etag: stored.__setitem__(url, etag))
+        client = _Client([
+            _Resp(
+                payload=[{"id": 1, "name": "v1", "tag_name": "v1"}],
+                headers={
+                    "content-type": "application/json",
+                    "etag": '"p1"',
+                    "link": '<https://api.github.com/repos/o/r/releases?page=2>; rel="next"',
+                },
+            ),
+            _Resp(status_code=500, payload={"message": "boom"}),
+        ])
+        monkeypatch.setattr(gh, "get_http_client", lambda: client)
+
+        result = gh.fetch("https://github.com/o/r/releases", "releases", token="")
+
+        assert result.error is not None
+        assert stored == {}, "抓取失败时 ETag 不得落库（否则下次 304 丢批）"
+
 
 class TestRateLimits:
     def test_exhausted_quota_returns_actionable_error(self, monkeypatch):

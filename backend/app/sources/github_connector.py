@@ -234,6 +234,7 @@ def fetch(
     pages = 0
     total_extracted = 0
     etag = _load_etag(url)
+    fresh_etag: str | None = None
     next_url: str | None = url
     while next_url and pages < MAX_PAGES and len(items) < MAX_ITEMS:
         pages += 1
@@ -263,9 +264,10 @@ def fetch(
             )
 
         if pages == 1:
-            etag = response.headers.get("etag")
-            if etag:
-                _store_etag(url, etag)
+            # ETag 先暂存：只有本次抓取成功返回时才落库（见函数尾）——
+            # 第 1 页成功、后续页失败时若已落库，下次执行命中 304
+            # 「无变化」，失败页的条目会被静默丢弃
+            fresh_etag = response.headers.get("etag")
 
         try:
             payload = response.json()
@@ -284,6 +286,8 @@ def fetch(
 
         next_url = _next_link(response.headers.get("link"))
 
+    if fresh_etag:
+        _store_etag(url, fresh_etag)
     return CrawlResult(
         items=items[:MAX_ITEMS],
         http_status=200,
