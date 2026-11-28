@@ -344,6 +344,23 @@ class ThreadService:
                 f"rebuild validation failed: {mirror_mismatch} dangling thread_id mirror(s)"
             )
 
+        # 镜像反向核对：成员行存在但条目未指回该 Thread（thread_id 为空
+        # 或指向别处）——单向校验会放过这种漂移投影
+        reverse_mismatch = conn.execute(
+            """
+            SELECT COUNT(*) FROM thread_items ti
+            WHERE NOT EXISTS (
+                SELECT 1 FROM items i
+                WHERE i.id = ti.item_id AND i.thread_id = ti.thread_id
+            )
+            """
+        ).fetchone()[0]
+        if reverse_mismatch:
+            raise RuntimeError(
+                f"rebuild validation failed: {reverse_mismatch} membership row(s) "
+                "missing the thread_id mirror"
+            )
+
         count_mismatch = conn.execute(
             """
             SELECT COUNT(*) FROM threads t

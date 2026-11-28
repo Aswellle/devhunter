@@ -353,3 +353,58 @@ class TestRecomputeStaging(TestRecomputeAllThreads):
             ).fetchall()
         for r in rows:
             assert r["item_count"] == r["members"], f"Thread {r['id']} 计数失真"
+
+
+class TestRebuildMirrorValidation:
+    """staging 校验必须双向核对镜像（ADR-001）：单向校验会放过
+    thread_items 有成员行、items.thread_id 却反向缺失的漂移投影。
+
+    校验逻辑用私有 DB 验证——不触碰共享 session 库，也就不依赖
+    运行顺序（此前在共享库上制造漂移再恢复的做法对顺序敏感）。"""
+
+    def test_reverse_mirror_mismatch_is_rejected(self, monkeypatch, tmp_path):
+        from app.core import database as database_module
+        from app.core.config import settings
+
+        monkeypatch.setattr(settings, "db_path", str(tmp_path / "mirror.db"))
+        database_module.init_database()
+
+        task_id = task_repo.insert({
+            "name": "镜像校验",
+            "source_url": "https://example.com/",
+            "selector_list": "div",
+            "selector_title": "t",
+            "selector_link": "l",
+            "cron_expression": "0 9 * * *",
+        })["id"]
+        token = uuid.uuid4().hex[:8]
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        item_repo.bulk_insert([
+            {
+                "task_id": task_id,
+                "title": f"镜像 {side} {token}",
+                "url": f"https://example.com/mirror/{token}/{side}",
+                "url_hash": f"mirror-{token}-{side}",
+                "summary": "s",
+                "fetched_at": now,
+            }
+            for side in ("a", "b")
+        ])
+        mine = item_repo.list_all_chronological()
+        thread_service.compute_threads_for_items(mine)
+        # compute 后行内快照已过期，必须按 id 重读镜像
+        target = next(
+            (row for row in (item_repo.get(it["id"]) for it in mine)
+             if row.get("thread_id")),
+            None,
+        )
+        assert target is not None, "种子条目必须被聚进 Thread 才能制造镜像漂移"
+
+        # 制造反向漂移：成员行仍在 thread_items，镜像被清空
+        with database_module.get_db() as conn:
+            conn.execute(
+                "UPDATE items SET thread_id = NULL WHERE id = ?", (target["id"],)
+            )
+
+        with database_module.get_db() as conn, pytest.raises(RuntimeError, match="mirror"):
+            thread_service._validate_rebuild(conn)
