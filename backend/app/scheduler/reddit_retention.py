@@ -13,6 +13,11 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# 单条 DELETE 语句的 IN(...) 参数上限：SQLite 变量数默认上限 32766，
+# 超过即抛 "too many SQL variables" 并整体回滚——首次面对大积压时
+# 日复一日卡死。按块删除，事务边界不变（单事务内多语句）。
+_DELETE_CHUNK = 500
+
 
 def purge_expired_reddit_items() -> int:
     """删除超期的 Reddit 条目及其 Thread 关联/交互记录，返回删除行数。
@@ -41,16 +46,19 @@ def purge_expired_reddit_items() -> int:
             return 0
         item_ids = [r["id"] for r in rows]
         thread_ids = {r["thread_id"] for r in rows if r["thread_id"]}
-        placeholders = ",".join(["?"] * len(item_ids))
-        # 先摘除 membership（复用仓储的悬空引用清理），再删条目与交互，
-        # 最后重算受影响 Thread 统计（空 Thread 连带回收）
-        for item_id in item_ids:
-            thread_repo.delete_item_from_thread(item_id, conn=conn)
-        conn.execute(
-            f"DELETE FROM user_interactions WHERE item_id IN ({placeholders})",
-            item_ids,
-        )
-        conn.execute(f"DELETE FROM items WHERE id IN ({placeholders})", item_ids)
+        # 每块内先摘除 membership（复用仓储的悬空引用清理），再删交互
+        # 与条目；受影响 Thread 统计在全部块完成后统一重算（空 Thread
+        # 连带回收），事务边界保持单个
+        for start in range(0, len(item_ids), _DELETE_CHUNK):
+            chunk = item_ids[start:start + _DELETE_CHUNK]
+            placeholders = ",".join(["?"] * len(chunk))
+            for item_id in chunk:
+                thread_repo.delete_item_from_thread(item_id, conn=conn)
+            conn.execute(
+                f"DELETE FROM user_interactions WHERE item_id IN ({placeholders})",
+                chunk,
+            )
+            conn.execute(f"DELETE FROM items WHERE id IN ({placeholders})", chunk)
         for thread_id in thread_ids:
             thread_repo.rebuild_thread_stats(thread_id, conn=conn)
         return len(item_ids)
