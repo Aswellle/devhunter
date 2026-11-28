@@ -31,10 +31,18 @@ export function OpmlDialog({ onClose }: OpmlDialogProps) {
   const previewMutation = useMutation({
     mutationFn: (content: string) => sourcesApi.opmlPreview(content),
     onSuccess: (data) => {
-      setEntries(data.entries)
+      // 同一文件里的重复 feed URL 只保留首条：重复条目会产生相同
+      // React key 并共享勾选状态（导入侧本来就按 URL 去重）
+      const seen = new Set<string>()
+      const unique = data.entries.filter((e) => {
+        if (seen.has(e.xml_url)) return false
+        seen.add(e.xml_url)
+        return true
+      })
+      setEntries(unique)
       // 只预选可用且不重复的条目
       setSelected(new Set(
-        data.entries.filter((e) => e.safe && !e.duplicate).map((e) => e.xml_url),
+        unique.filter((e) => e.safe && !e.duplicate).map((e) => e.xml_url),
       ))
       setResult(null)
     },
