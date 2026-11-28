@@ -47,6 +47,17 @@ const TYPE_LABELS: Record<OpportunityType, string> = {
 
 const PRIORITY_LABELS = { low: '低', normal: '中', high: '高' } as const
 
+/** ISO UTC → datetime-local 输入值（本地墙上时间）：显示与提交往返一致。 */
+function toLocalInputValue(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
+    `T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  )
+}
+
 export function OpportunityPage() {
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
@@ -266,12 +277,14 @@ export function OpportunityPage() {
                         <input
                           id={`remind-${opp.id}`}
                           type="datetime-local"
-                          defaultValue={opp.remind_at ? opp.remind_at.slice(0, 16) : ''}
+                          defaultValue={opp.remind_at ? toLocalInputValue(opp.remind_at) : ''}
                           onBlur={(e) => {
                             const v = e.target.value
                             updateMutation.mutate({
                               id: opp.id,
-                              patch: { remind_at: v ? `${v}:00Z` : null },
+                              // datetime-local 是本地墙上时间：序列化为真实 UTC，
+                              // 不能拼 'Z' 把本地时间冒充 UTC（+8 用户会偏 8 小时）
+                              patch: { remind_at: v ? new Date(v).toISOString() : null },
                             })
                           }}
                           className="border rounded px-2 py-1"
