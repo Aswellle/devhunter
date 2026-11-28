@@ -102,3 +102,31 @@ class TestLogRedaction:
         assert "dh_FAKEFAKEFAKE123" not in message
         assert "token=***" in message
         assert "limit=5" in message
+
+
+class TestExpiryValidation:
+    def test_unparseable_expiry_is_rejected(self):
+        """乱码 expires_at 不得落库——过期判断按字符串字典序比较，
+        非 ISO 值永远不会过期，等于长期有效。"""
+        resp = client.post("/api/tokens", json={
+            "name": "bad expiry", "expires_at": "not-a-date",
+        }, headers=_auth())
+        assert resp.status_code == 422, resp.text
+
+    def test_offset_expiry_is_normalized_to_utc(self):
+        """带时区偏移的 ISO 值必须归一化为 UTC 'Z' 形态存储——
+        字典序过期判断依赖统一格式。"""
+        resp = client.post("/api/tokens", json={
+            "name": "offset expiry", "expires_at": "2027-01-01T08:00:00+08:00",
+        }, headers=_auth())
+        assert resp.status_code == 201, resp.text
+        body = resp.json()
+        assert body["expires_at"] == "2027-01-01T00:00:00Z", \
+            "偏移必须换算成 UTC（+08:00 的 08:00 即 00:00Z）"
+
+    def test_naive_expiry_is_treated_as_utc(self):
+        resp = client.post("/api/tokens", json={
+            "name": "naive expiry", "expires_at": "2027-01-01T00:00:00",
+        }, headers=_auth())
+        assert resp.status_code == 201
+        assert resp.json()["expires_at"] == "2027-01-01T00:00:00Z"
