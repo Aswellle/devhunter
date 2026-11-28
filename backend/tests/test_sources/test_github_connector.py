@@ -148,6 +148,11 @@ class TestFetchIssues:
         result = gh.fetch("https://github.com/o/r/issues", "issues", token="")
 
         assert [i.external_id for i in result.items] == ["10"]
+        # extracted_count 只计映射成功的条目；list_count 是 API 返回的
+        # 记录数（含被丢弃的 PR）——计入全部记录会让 SSE 进度与执行
+        # 统计虚高
+        assert result.extracted_count == 1
+        assert result.list_count == 2
 
 
 class TestConditionalRequests:

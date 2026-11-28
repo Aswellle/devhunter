@@ -246,7 +246,7 @@ def fetch(
 
     items: list[CrawlItem] = []
     pages = 0
-    total_extracted = 0
+    total_records = 0
     etag = _load_etag(url)
     fresh_etag: str | None = None
     next_url: str | None = url
@@ -265,7 +265,7 @@ def fetch(
         if response.status_code == 304:
             # 来源未变化：本次执行视为无新增（etag 仍有效）
             return CrawlResult(items=[], pages_fetched=pages, http_status=304,
-                               extracted_count=total_extracted)
+                               extracted_count=len(items))
         if response.status_code >= 400:
             rate_err = _rate_limit_error(response, has_token=bool(token))
             if rate_err:
@@ -293,7 +293,7 @@ def fetch(
         for record in records:
             if not isinstance(record, dict):
                 continue
-            total_extracted += 1
+            total_records += 1
             item = mapper(record)
             if item:
                 items.append(item)
@@ -323,8 +323,8 @@ def fetch(
     return CrawlResult(
         items=items[:MAX_ITEMS],
         http_status=200,
-        list_count=total_extracted,
-        extracted_count=total_extracted,
+        list_count=total_records,
+        extracted_count=len(items),
         pages_fetched=pages,
         is_partial=is_partial,
         stop_reason=stop_reason,
