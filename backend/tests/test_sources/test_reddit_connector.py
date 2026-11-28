@@ -179,6 +179,38 @@ class TestRateLimits:
         assert "403" in result.error
 
 
+class TestTokenRevocation:
+    def test_unauthorized_response_refreshes_token_and_retries(self, monkeypatch):
+        """缓存的 OAuth token 被服务端撤销/轮换后，列表请求会持续 401
+        直到缓存自然过期——401 必须失效缓存、换取新 token 并重试一次。"""
+        monkeypatch.setattr(rd.settings, "reddit_client_id", "cid")
+        monkeypatch.setattr(rd.settings, "reddit_client_secret", "csecret")
+        listing = {"data": {"children": [
+            {"data": {"title": "t", "permalink": "/r/x/comments/1",
+                      "id": "1", "subreddit": "x", "created_utc": 1735689600.0}},
+        ]}}
+        client = _Client([
+            _Resp(payload={"access_token": "stale", "expires_in": 3600}),
+            _Resp(status_code=401, payload={"message": "Unauthorized"}),
+            _Resp(payload={"access_token": "fresh", "expires_in": 3600}),
+            _Resp(payload=listing),
+        ])
+        monkeypatch.setattr(rd, "get_http_client", lambda: client)
+
+        result = rd.fetch("https://www.reddit.com/r/rust/", mode="new")
+
+        assert result.error is None
+        assert result.items and result.items[0].external_id == "1"
+        bearer = [
+            {k.lower(): v for k, v in c[3].items()}.get("authorization")
+            for c in client.calls if c[0] == "GET"
+        ]
+        assert bearer and bearer[0].endswith("stale")
+        assert any(h.endswith("fresh") for h in bearer), "401 后必须换新 token 重试"
+        assert rd._TOKEN_CACHE.get("fresh"), "新 token 必须进入缓存"
+        assert "stale" not in rd._TOKEN_CACHE, "失效的旧 token 必须被清出缓存"
+
+
 class TestRetentionJob:
     def test_ttl_job_deletes_only_reddit_items(self, monkeypatch):
         """TTL 删除同步：按任务来源删除超期 Reddit 条目，不影响其他来源。"""

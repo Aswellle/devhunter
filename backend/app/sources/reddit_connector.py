@@ -173,6 +173,26 @@ def fetch(source_url: str, mode: str = "new", on_progress: Any = None) -> CrawlR
         except (httpx.TimeoutException, httpx.RequestError):
             return CrawlResult(error="Reddit API 限流后重试失败")
 
+    if response.status_code == 401:
+        # 缓存 token 被服务端撤销/轮换：不清缓存会持续 401 直到缓存自然
+        # 过期（最长约 1 小时）——失效缓存换新 token 重试一次
+        with _TOKEN_LOCK:
+            _TOKEN_CACHE.clear()
+        token, refresh_err = _get_token()
+        if refresh_err:
+            return CrawlResult(error=f"Reddit token 刷新失败: {refresh_err}")
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "User-Agent": settings.reddit_user_agent,
+            "Accept": "application/json",
+        }
+        try:
+            response = get_http_client().get(
+                url, headers=headers, params=None, timeout=settings.crawler_timeout,
+            )
+        except (httpx.TimeoutException, httpx.RequestError):
+            return CrawlResult(error="Reddit API 重试失败（token 已刷新）")
+
     if response.status_code >= 400:
         if response.status_code in (403, 404):
             return CrawlResult(
