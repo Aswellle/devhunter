@@ -73,11 +73,11 @@ export function FeedbackManager() {
               </div>
               <button
                 onClick={() => revokeMutation.mutate(row.id)}
-                disabled={revokeMutation.isPending}
+                disabled={revokeMutation.isPending && revokeMutation.variables === row.id}
                 aria-label={`撤销屏蔽：${row.target_value}`}
                 className="btn-ghost flex items-center gap-1 px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 shrink-0"
               >
-                {revokeMutation.isPending
+                {revokeMutation.isPending && revokeMutation.variables === row.id
                   ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   : <Undo2 className="h-3.5 w-3.5" />}
                 撤销
