@@ -7,6 +7,8 @@ tests/test_services/test_notifications.py
 手动重试；Webhook URL 受 SSRF 限制；秘密不出现在日志。
 """
 import json
+import threading
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -222,6 +224,44 @@ class TestDelivery:
 
         assert row["status"] == "dead"
         assert delays == [1, 2, 4, 8, 16], f"退避档位应完整消耗，实际 {delays}"
+
+    def test_concurrent_delivery_runs_do_not_double_send(self, monkeypatch):
+        """调度任务与手动 run 在同一进程并发执行时不得双发：
+        list_pending_deliveries 无租约语义，两个 runner 会选中同一批
+        pending 行并各自 POST（(rule_id, event_key) 幂等只保护入队）。"""
+        monkeypatch.setattr(notif, "_ssrf_check", lambda url: (True, ""))
+        my_url = f"https://hooks.example.com/{uuid.uuid4().hex[:10]}"
+        calls = {"n": 0}
+        release = threading.Event()
+
+        class _SlowClient:
+            def post(self, url, **kwargs):
+                if url == my_url:
+                    # 共享库中其他测试的到期投递也会经过该 fake 客户端，
+                    # 只统计本用例渠道的 POST
+                    calls["n"] += 1
+                    release.wait(timeout=5)
+                return httpx.Response(200, request=httpx.Request("POST", url))
+
+        monkeypatch.setattr(notif, "get_http_client", lambda: _SlowClient())
+        channel = _channel(my_url)
+        token = uuid.uuid4().hex[:8]
+        rule_id = _rule("keyword", {"keywords": [token]}, channel)
+        notif.dispatch_keyword_items([
+            {"id": f"i-{token}", "title": f"rust {token}",
+             "url": "https://example.com/1"},
+        ])
+
+        worker = threading.Thread(target=lambda: notif.deliver_pending())
+        worker.start()
+        time.sleep(0.3)  # 让 worker 先持锁进入 POST 并挂起
+        threading.Timer(0.8, release.set).start()
+        notif.deliver_pending()  # 在互斥锁上等待 worker 完成
+        worker.join(timeout=5)
+
+        assert calls["n"] == 1, "同一事件只能被投递一次"
+        row = notif_repo.list_deliveries_for_rule(rule_id)[0]
+        assert row["status"] == "sent"
 
     def test_ssrf_blocked_url_is_not_called(self, monkeypatch):
         called = {"n": 0}

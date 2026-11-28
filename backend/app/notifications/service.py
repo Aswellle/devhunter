@@ -11,6 +11,7 @@ app/notifications/service.py
   只记异常类型/状态码，绝不回显 URL（URL 可能含 path token）。
 """
 import logging
+import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -166,12 +167,24 @@ def dispatch_health_event(event: dict[str, Any]) -> int:
 
 # ── 投递 ───────────────────────────────────────────────────────
 
+# 投递互斥：调度任务与手动 run 端点在同一进程的不同线程执行，
+# list_pending_deliveries 无租约语义——不加锁会让同一事件对 webhook
+# 双发（(rule_id, event_key) 唯一约束只保护入队，不保护投递）
+_deliver_lock = threading.Lock()
+
+
 def deliver_pending(limit: int = 50) -> dict[str, int]:
     """投递到期待发通知。
 
     成功 → sent；失败 → failed 并按指数退避安排下次重试；达到
     MAX_ATTEMPTS → dead（需手动重试）。SSRF 拦截与网络错误同等处理。
+    并发调用（调度任务 + 手动 run）在进程内串行执行，同一事件只投一次。
     """
+    with _deliver_lock:
+        return _deliver_pending_locked(limit)
+
+
+def _deliver_pending_locked(limit: int = 50) -> dict[str, int]:
     stats = {"sent": 0, "failed": 0, "dead": 0}
     for delivery in repo.list_pending_deliveries(limit=limit):
         channel = repo.get_channel(delivery["channel_id"])
