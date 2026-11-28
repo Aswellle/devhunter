@@ -18,6 +18,7 @@ import { queryKeys } from '../api/queryKeys'
 import { errorMessage } from '../api/client'
 import { Empty } from '../components/ui/Empty'
 import { Spinner } from '../components/ui/Spinner'
+import { isSafeExternalUrl } from '../utils/url'
 import type { Opportunity, OpportunityStatus, OpportunityType } from '../types'
 
 const STATUS_LABELS: Record<OpportunityStatus, string> = {
@@ -184,15 +185,32 @@ export function OpportunityPage() {
                           }`}>
                             优先级 {PRIORITY_LABELS[opp.priority]}
                           </span>
-                          <a
-                            href={opp.evidence?.url || '#'}
-                            target={opp.evidence?.type === 'item' ? '_blank' : undefined}
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-blue-600 hover:underline"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            原始证据
-                          </a>
+                          {/* 证据 URL 来自爬取数据（仅放行 http(s)）；thread 证据是内部
+                              路由链接不走该守卫；两者皆缺时降级为纯文本 */}
+                          {opp.evidence?.type === 'thread' ? (
+                            <a
+                              href={opp.evidence.url}
+                              className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              原始证据
+                            </a>
+                          ) : opp.evidence?.type === 'item' && isSafeExternalUrl(opp.evidence.url) ? (
+                            <a
+                              href={opp.evidence.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              原始证据
+                            </a>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-gray-400">
+                              <ExternalLink className="h-3 w-3" />
+                              证据链接不可用
+                            </span>
+                          )}
                           {opp.evidence_missing && (
                             <span className="inline-flex items-center gap-1 text-amber-700">
                               <AlertCircle className="h-3 w-3" />
