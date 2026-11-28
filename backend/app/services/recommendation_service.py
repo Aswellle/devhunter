@@ -106,8 +106,9 @@ class RecommendationService:
         候选生成 + 四因子打分 + 降序排序（推荐列表与打标采样共用同一条路径，
         保证打标快照的 sampled_score 与推荐位次可比）。
 
-        返回通过最低分阈值的全部候选（按得分降序），不打 top-N 截断。
-        """
+        契约：分页遍历全部 7 天候选（500/页，40 页硬上限），最小堆保留
+        全局最高分 Top-500（按得分降序返回）——不是"全部过阈值候选"。
+        触及 Top-K 或页数封顶都会记日志。"""
         config = {
             "topic_match_weight": _get_config("topic_match_weight"),
             "affinity_weight": _get_config("affinity_weight"),
@@ -217,6 +218,12 @@ class RecommendationService:
                 "Recommendation candidates hit top-K cap (%d); lower-scored "
                 "candidates were dropped in a bounded heap",
                 _CANDIDATE_TOP_K,
+            )
+        if page > _MAX_PAGES:
+            logger.warning(
+                "Recommendation scoring hit the page cap (%d pages x %d); "
+                "older candidates beyond the cap were not scored",
+                _MAX_PAGES, _PAGE_SIZE,
             )
         top = sorted(candidate_heap, key=lambda x: x[0], reverse=True)
         return [
