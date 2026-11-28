@@ -106,7 +106,12 @@ async def stream_task_events(
                     if evt_seq is not None and evt_seq <= watermark:
                         continue
                     # 队列溢出/静默丢帧会在 seq 上留下缺口：发现 gap 时按 DB
-                    # 补齐 (last_sent, evt_seq) 区间，客户端无需自行探测
+                    # 补齐 (last_sent, evt_seq) 区间，客户端无需自行探测。
+                    # seq 全局共享、查询逐任务过滤：并发执行时相邻实时事件的
+                    # seq 缺口多来自其他任务，这里几乎每帧都会发一条空结果
+                    # 的索引查询——读放大 ~2 倍是刻意接受的：阈值化（缺口
+                    # 大于 N 才查）会永久漏掉小缺口的单帧丢失，而本查询走
+                    # (task_id, seq) 索引且通常命中 0 行，个人规模成本可忽略
                     if (
                         evt_seq is not None
                         and evt_seq > last_sent_seq + 1
