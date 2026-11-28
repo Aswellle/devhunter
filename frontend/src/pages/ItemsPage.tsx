@@ -106,12 +106,16 @@ export function ItemsPage() {
     if (filters.is_read !== undefined) params.set('is_read', String(filters.is_read))
     if (viewMode !== 'source') params.set('view', viewMode)
     if (threadSort !== 'first_seen') params.set('sort', threadSort)
-    // 首次挂载时 URL 是源：保留深链接携带的 page；此后的筛选/视图/排序
-    // 变化按既定语义归 1（分页本身由 updatePage 独立维护）
+    // 首次挂载时 URL 是源：保留深链接携带的 page 与 thread。thread 是
+    // 机会板证据回溯的深链参数——ThreadCard 挂载晚于本 effect（Thread
+    // 列表查询在途），重建参数时丢掉它会让深链高亮永不触发；此后的
+    // 筛选/视图/排序变化按既定语义归 1（分页本身由 updatePage 独立维护）
     if (!mountedRef.current) {
       mountedRef.current = true
       const deepLinkedPage = searchParams.get('page')
       if (deepLinkedPage && deepLinkedPage !== '1') params.set('page', deepLinkedPage)
+      const deepLinkedThread = searchParams.get('thread')
+      if (deepLinkedThread) params.set('thread', deepLinkedThread)
     }
     setSearchParams(params, { replace: true })
   }, [filters, viewMode, threadSort])
