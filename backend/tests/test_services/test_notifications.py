@@ -186,6 +186,43 @@ class TestDelivery:
         assert row["status"] == "dead"
         assert row["last_error"]
 
+    def test_backoff_schedule_fully_consumed_before_dead(self, monkeypatch):
+        """退避表 1/2/4/8/16 每一档都必须被真正消耗——旧实现
+        MAX_ATTEMPTS=5 让第 16 分钟档永远轮空，重试窗口比承诺少一半。"""
+        monkeypatch.setattr(notif, "_ssrf_check", lambda url: (True, ""))
+        monkeypatch.setattr(notif, "get_http_client",
+                            lambda: _Client([_Resp(500)]))
+        channel = _channel()
+        token = uuid.uuid4().hex[:8]
+        rule_id = _rule("keyword", {"keywords": [token]}, channel)
+        notif.dispatch_keyword_items([
+            {"id": f"i-{token}", "title": f"rust {token}",
+             "url": "https://example.com/1"},
+        ])
+        # 冻结时钟：next_attempt_at 与固定基点的差值即当次安排的退避档位
+        base = datetime(2026, 11, 28, 10, 0, 0, tzinfo=timezone.utc)
+        monkeypatch.setattr(notif, "_now", lambda: base)
+
+        delays: list[int] = []
+        for _ in range(10):  # 足够轮次抵达 dead-letter
+            # 绕过退避等待：直接把 next_attempt_at 置空
+            with get_db() as conn:
+                conn.execute(
+                    "UPDATE notification_deliveries SET next_attempt_at = NULL "
+                    "WHERE status = 'failed'"
+                )
+            notif.deliver_pending()
+            row = notif_repo.list_deliveries_for_rule(rule_id)[0]
+            if row["status"] == "dead":
+                break
+            scheduled = datetime.strptime(
+                row["next_attempt_at"], "%Y-%m-%dT%H:%M:%SZ"
+            ).replace(tzinfo=timezone.utc)
+            delays.append(int((scheduled - base).total_seconds() // 60))
+
+        assert row["status"] == "dead"
+        assert delays == [1, 2, 4, 8, 16], f"退避档位应完整消耗，实际 {delays}"
+
     def test_ssrf_blocked_url_is_not_called(self, monkeypatch):
         called = {"n": 0}
 

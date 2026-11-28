@@ -21,8 +21,9 @@ from app.notifications.repo import notification_repo as repo
 
 logger = logging.getLogger(__name__)
 
-MAX_ATTEMPTS = 5
-# 指数退避（分钟）：1, 2, 4, 8, 16
+# 投递尝试上限：首次投递 + 5 次重试（1/2/4/8/16 分钟退避各消耗一次）
+# 后进 dead-letter——上限若与退避档数相同（5），末档 16 分钟永远轮空
+MAX_ATTEMPTS = 6
 BACKOFF_MINUTES = [1, 2, 4, 8, 16]
 DELIVERY_TIMEOUT = 10.0
 
