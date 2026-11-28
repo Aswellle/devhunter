@@ -61,11 +61,21 @@ class OpportunityService:
         created["evidence"] = evidence
         return created
 
+    def _attach_evidence(self, row: dict[str, Any]) -> None:
+        """附加原始证据；证据行已被 TTL/删除清掉时降级为 evidence_missing
+        （规则 42：证据缺失不隐藏机会）。详情/更新路径与列表同语义，
+        否则机会在来源消失后将无法打开也无法关闭。"""
+        try:
+            row["evidence"] = self._origin_evidence(row["origin_type"], row["origin_id"])
+        except BadRequestError:
+            row["evidence"] = None
+            row["evidence_missing"] = True
+
     def get(self, opp_id: str) -> dict[str, Any]:
         opp = opportunity_repo.get(opp_id)
         if not opp:
             raise NotFoundError(f"Opportunity {opp_id} not found")
-        opp["evidence"] = self._origin_evidence(opp["origin_type"], opp["origin_id"])
+        self._attach_evidence(opp)
         opp["events"] = opportunity_repo.get_events(opp_id)
         return opp
 
@@ -80,12 +90,7 @@ class OpportunityService:
             [row["id"] for row in rows]
         )
         for row in rows:
-            try:
-                row["evidence"] = self._origin_evidence(row["origin_type"], row["origin_id"])
-            except BadRequestError:
-                # 原始证据已随 TTL/删除消失：保留机会记录但标注证据缺失
-                row["evidence"] = None
-                row["evidence_missing"] = True
+            self._attach_evidence(row)
             # 列表行与详情同形携带审计事件：前端列表页直接读 opp.events
             row["events"] = events_by_id.get(row["id"], [])
         return rows

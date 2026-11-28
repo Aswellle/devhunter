@@ -9,6 +9,7 @@ import uuid
 
 from fastapi.testclient import TestClient
 
+from app.core.database import get_db
 from app.core.security import create_access_token
 from app.main import app
 from app.repositories.item_repo import item_repo
@@ -162,6 +163,37 @@ class TestListing:
         row = next(o for o in rows if o["id"] == opp["id"])
         assert isinstance(row["events"], list) and len(row["events"]) >= 1
         assert row["events"][0]["opportunity_id"] == opp["id"]
+
+
+class TestMissingEvidence:
+    def test_detail_and_update_survive_missing_evidence(self):
+        """证据行被 TTL/删除清掉后，详情与更新必须可用（降级
+        evidence_missing），而不是 400——否则机会永远无法关闭；
+        且状态变更的审计事件必须照常落库。"""
+        item_id = _item()
+        opp = client.post("/api/opportunities", json={
+            "origin_type": "item", "origin_id": item_id,
+        }, headers=_auth()).json()
+
+        with get_db() as conn:
+            conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+
+        detail = client.get(f"/api/opportunities/{opp['id']}", headers=_auth())
+        assert detail.status_code == 200
+        body = detail.json()
+        assert body["evidence"] is None
+        assert body.get("evidence_missing") is True
+
+        updated = client.patch(f"/api/opportunities/{opp['id']}", json={
+            "status": "investigating",
+        }, headers=_auth())
+        assert updated.status_code == 200
+        assert updated.json()["status"] == "investigating"
+        assert updated.json().get("evidence_missing") is True
+
+        events = client.get(f"/api/opportunities/{opp['id']}",
+                            headers=_auth()).json()["events"]
+        assert any(e["event_type"] == "status_change" for e in events)
 
 
 class TestDelete:
