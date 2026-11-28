@@ -46,7 +46,11 @@ def main() -> int:
     # PRESET_TEMPLATES 与 sources.json 必须完全一致
     schema_text = SCHEMA.read_text(encoding="utf-8")
     block = re.search(r"PRESET_TEMPLATES = \{(.*?)\n\}", schema_text, re.S)
-    preset_ids = set(re.findall(r'"([a-z0-9_]+)"', block.group(1))) if block else set()
+    # 只认「整行就是一个带引号 id + 逗号」的条目：块内注释里出现的
+    # 引号词不再被当成幻影 id（只可能 fail-loud，不会 false-pass）
+    preset_ids = set(
+        re.findall(r'^\s+"([a-z0-9_]+)",\s*$', block.group(1), re.M)
+    ) if block else set()
     check("PRESET_TEMPLATES 与 sources.json 一致",
           preset_ids == template_ids,
           f"schema-only={sorted(preset_ids - template_ids)} json-only={sorted(template_ids - preset_ids)}")
