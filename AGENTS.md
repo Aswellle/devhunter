@@ -246,6 +246,7 @@ git config core.hooksPath .githooks    # 克隆后执行一次：启用提交信
   - 爬取器测试使用 `_FakeResponse` + `_ScriptedClient`（脚本化响应序列 + `.calls` 计数器）
   - 模块属性使用 `monkeypatch`（如 `engine.time.sleep`、`_is_ssrf_safe_url`）
   - 服务测试使用 `unittest.mock.patch` 隔离仓储单例
+  - 断言聚类形状或全局计数的测试用私有 DB fixture（monkeypatch `settings.db_path` + `init_database()`）隔离——共享 session 库里同词表种子（alpha topic…）会跨测试互聚，命中与否随运行顺序漂移
   - 类分组：`Test*API`、`Test*Service` 等
   - 中文 docstring 保持一致
 - **无前端测试：** 前端尚无测试基础设施。
