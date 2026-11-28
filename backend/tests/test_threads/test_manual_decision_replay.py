@@ -13,6 +13,7 @@ from app.repositories.item_repo import item_repo
 from app.repositories.task_repo import task_repo
 from app.repositories.thread_repo import thread_repo
 from app.services.thread_service import thread_service
+from app.threads.split import thread_splitter
 
 
 def _seed_items(titles: list[str]) -> list[str]:
@@ -91,6 +92,57 @@ class TestSplitDecisionReplay:
         # 决策不变量：a3 不得回到保留侧所在 Thread（保留侧 a1/a2 的
         # 聚类归属由算法决定，受共享测试库其他相似条目影响，不在此断言）
         assert _thread_of(a3) != _thread_of(a1), "拆分决策重建后必须仍然成立"
+
+
+class TestSplitReplayAnchorsOnKeptMembers:
+    def test_replay_splits_from_any_kept_member_thread(self):
+        """保留侧重建后碎片化（成员分属多个 Thread）时，被移出条目聚回
+        任一保留成员所在的 Thread 都必须触发重新拆分——旧实现只按 set
+        迭代序选单个锚点（PYTHONHASHSEED 依赖），锚点不在该 Thread 时
+        人工拆分静默失效。"""
+        a1, a2, a3 = _seed_items(["alpha topic", "alpha issue", "alpha problem"])
+        # 直接构造重建后的碎片化形态：保留侧两个成员各占一个 Thread，
+        # 被移出条目被算法聚回其中一侧
+        t_a1 = _single_thread(a1)
+        t_a2 = _single_thread(a2)
+        thread_repo.add_item(t_a2, a3, similarity=1.0, title="决策锚点", platform="test")
+        thread_repo.rebuild_thread_stats(t_a2)
+        assert _thread_of(a3) == t_a2
+
+        applied = thread_service._replay_split_decision(
+            [a3], [a1, a2], thread_splitter,
+        )
+
+        assert applied == 1
+        assert _thread_of(a3) != t_a2, "聚回任一保留成员侧的条目必须被重新拆出"
+
+    def test_replay_is_noop_when_moved_item_stays_separate(self):
+        """被移出条目保持独立时决策自然满足，重放不产生新 Thread。"""
+        a1, a2, a3 = _seed_items(["alpha topic", "alpha issue", "alpha problem"])
+        _single_thread(a1)
+        _single_thread(a2)
+        t_a3 = _single_thread(a3)
+
+        applied = thread_service._replay_split_decision(
+            [a3], [a1, a2], thread_splitter,
+        )
+
+        assert applied == 0
+        assert _thread_of(a3) == t_a3
+
+    def test_legacy_single_anchor_payload_still_replays(self):
+        """修复前记录的决策（payload 只带 kept_anchor 单锚点）经分发器
+        重放仍生效，不因载荷形态升级而丢失。"""
+        a1, a3 = _seed_items(["alpha topic", "alpha problem"])
+        t = _single_thread(a1)
+        thread_repo.add_item(t, a3, similarity=1.0, title="决策锚点", platform="test")
+        thread_repo.rebuild_thread_stats(t)
+        thread_repo.record_manual_decision("split", [a3], {"kept_anchor": a1})
+        assert _thread_of(a3) == t
+
+        thread_service._replay_manual_decisions()
+
+        assert _thread_of(a3) != t, "旧形态决策必须仍能重放"
 
 
 class TestRejectDecisionReplay:

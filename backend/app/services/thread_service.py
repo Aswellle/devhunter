@@ -210,7 +210,7 @@ class ThreadService:
 
         决策以成员条目 ID 为锚（跨重建稳定）：
         - merge：锚点分散在多个 Thread 时合并回锚点最多的那个；
-        - split：保留侧锚点所在 Thread 若又包含被移出条目，重新拆分；
+        - split：保留侧任一成员所在 Thread 若又包含被移出条目，重新拆分；
         - reject_merge：两侧分属不同 Thread 时按当前 ID 重新登记仲裁。
         单条决策失败只记日志（其余决策继续），决策永不静默丢失——
         失败/未处理的决策保持待重放状态，下次重建自动补试。"""
@@ -228,8 +228,13 @@ class ThreadService:
                 if dtype == "merge":
                     applied += self._replay_merge_decision(anchors)
                 elif dtype == "split":
+                    kept_members = payload.get("kept_members")
+                    if not kept_members:
+                        # 兼容修复前的决策记录（payload 只带单锚点）
+                        legacy_anchor = payload.get("kept_anchor")
+                        kept_members = [legacy_anchor] if legacy_anchor else None
                     applied += self._replay_split_decision(
-                        anchors, payload.get("kept_anchor"), thread_splitter,
+                        anchors, kept_members, thread_splitter,
                     )
                 elif dtype == "reject_merge":
                     applied += self._replay_reject_decision(anchors)
@@ -265,22 +270,30 @@ class ThreadService:
         return 1
 
     def _replay_split_decision(
-        self, moved_ids: list[str], kept_anchor: str | None, splitter: Any,
+        self, moved_ids: list[str], kept_members: list[str] | None, splitter: Any,
     ) -> int:
-        """split 决策：被移出条目若又被聚回保留侧，重新拆分。"""
-        if not kept_anchor:
-            return 0
-        kept_thread = self._thread_of_item(kept_anchor)
-        if not kept_thread:
-            return 0
-        still_in = [
-            mid for mid in moved_ids
-            if self._thread_of_item(mid) == kept_thread
-        ]
-        if not still_in:
-            return 0  # 已保持分离，决策自然满足
-        splitter.split(kept_thread, still_in)
-        return 1
+        """split 决策：被移出条目若又聚回任一保留成员所在的 Thread，
+        重新拆分。
+
+        保留侧以完整成员集合锚定：重建后保留侧可能碎片化为多个 Thread，
+        被移出条目聚回其中任何一个都要重拆——只盯单个锚点会在锚点不在
+        该 Thread 时静默失效。"""
+        kept_threads: list[str] = []
+        for member in kept_members or []:
+            tid = self._thread_of_item(member)
+            if tid and tid not in kept_threads:
+                kept_threads.append(tid)
+        applied = 0
+        for kept_thread in kept_threads:
+            still_in = [
+                mid for mid in moved_ids
+                if self._thread_of_item(mid) == kept_thread
+            ]
+            if not still_in:
+                continue  # 该侧已保持分离
+            splitter.split(kept_thread, still_in)
+            applied += 1
+        return applied
 
     @staticmethod
     def _replay_reject_decision(anchors: list[str]) -> int:
@@ -392,19 +405,24 @@ class ThreadService:
         Returns:
             新 Thread dict
         """
-        # 人工拆分记录为被移出条目 + 保留侧锚点（ADR-001）：重建后若
-        # 算法再次聚回同一 Thread，按决策重新拆分
+        # 人工拆分记录为被移出条目 + 完整保留侧成员集合（ADR-001）：重建
+        # 后保留侧可能碎片化为多个 Thread，重放按"任一保留成员所在
+        # Thread"判定；单锚点取自 set 迭代序（PYTHONHASHSEED 依赖），
+        # 锚点不在目标 Thread 时人工拆分会静默失效
         existing_members = {
             m["id"]
             for m in thread_repo.get_thread_item_map([thread_id]).get(thread_id, [])
         }
-        kept_anchor = next(
-            (mid for mid in existing_members if mid not in set(item_ids)), None
-        )
+        kept_members = sorted(existing_members - set(item_ids))
         split = thread_splitter.split(thread_id, item_ids, new_thread_title)
-        if split and kept_anchor:
+        if split and kept_members:
             thread_repo.record_manual_decision(
-                "split", list(item_ids), {"kept_anchor": kept_anchor},
+                "split", list(item_ids), {"kept_members": kept_members},
+            )
+        elif split:
+            logger.warning(
+                "Split moved every member of thread %s; nothing kept to anchor replay",
+                thread_id,
             )
         return split
 
