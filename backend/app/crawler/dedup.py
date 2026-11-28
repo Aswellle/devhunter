@@ -89,13 +89,16 @@ def _filter_by_priority(items: list[CrawlItem], task_id: str) -> list[CrawlItem]
 
     # 第三优先级：content_hash（内容指纹去重，按来源身份限定，ADR-002）
     # 全局匹配会把其他来源的转载观测丢掉——只拦"同一来源"的既有观测；
-    # 历史行身份未知（NULL）时保守放行
+    # 历史行身份未知（NULL）时保守放行。查询按任务身份限定：同一 hash
+    # 跨多个来源时，不限定会让拦截键随行序翻转（同来源重同步漏拦）。
     content_hashes = [i.content_hash for i in after_url if i.content_hash]
-    if content_hashes:
-        existing_content_sources = item_repo.find_content_hash_sources(content_hashes)
+    source_key = _task_source_identity(task_id)
+    if content_hashes and source_key:
+        existing_content_sources = item_repo.find_content_hash_sources(
+            content_hashes, source_key
+        )
     else:
         existing_content_sources = {}
-    source_key = _task_source_identity(task_id)
 
     # 批内集合：每保留一条立即登记其三级键，同一批次内相同 external_id /
     # url_hash / content_hash 的后续候选不再进入待插入列表——一次性对 DB
@@ -103,10 +106,8 @@ def _filter_by_priority(items: list[CrawlItem], task_id: str) -> list[CrawlItem]
     # 全部漏过并触发批量插入约束冲突
     seen_external_ids = set(existing_ext)
     seen_url_hashes = set(existing_hashes)
-    # 批内集合：同批同任务 → 同来源身份，content_hash 批内语义不变
-    seen_content_hashes = {
-        h for h, key in existing_content_sources.items() if key == source_key
-    } if source_key else set()
+    # 批内集合：同批同任务 → 同来源身份；查询已按身份限定，返回行即拦截集
+    seen_content_hashes = set(existing_content_sources) if source_key else set()
 
     new_items: list[CrawlItem] = []
     for item in after_url:

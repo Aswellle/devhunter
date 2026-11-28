@@ -109,21 +109,29 @@ class ItemRepository:
         return {row["content_hash"] for row in rows if row["content_hash"]}
 
     def find_content_hash_sources(
-        self, content_hashes: list[str]
+        self, content_hashes: list[str], source_key: str | None = None
     ) -> dict[str, str | None]:
         """查询 content_hash 的既有来源身份（hash → source_key 或 None）。
 
         内容指纹去重按来源身份限定（ADR-002）：调用方只拦截
-        source_key 与候选一致且非空的既有观测；NULL（历史行）不拦截。"""
+        source_key 与候选一致且非空的既有观测；NULL（历史行）不拦截。
+
+        source_key 提供时在 SQL 内限定身份：同一 content_hash 可能存在
+        多个来源的观测行，hash→身份的字典只保留最后一行，不限定查询会让
+        拦截键随行序在多来源之间翻转（同来源重同步时而被拦时而放行）。"""
         if not content_hashes:
             return {}
         placeholders = ",".join(["?"] * len(content_hashes))
+        sql = (
+            f"SELECT content_hash, source_key FROM items "
+            f"WHERE content_hash IN ({placeholders})"
+        )
+        params: list[str] = list(content_hashes)
+        if source_key:
+            sql += " AND source_key = ?"
+            params.append(source_key)
         with get_db() as conn:
-            rows = conn.execute(
-                f"SELECT content_hash, source_key FROM items "
-                f"WHERE content_hash IN ({placeholders})",
-                content_hashes,
-            ).fetchall()
+            rows = conn.execute(sql, params).fetchall()
         return {
             row["content_hash"]: row["source_key"]
             for row in rows if row["content_hash"]

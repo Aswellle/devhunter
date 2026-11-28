@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from app.crawler.dedup import deduplicate
+from app.crawler.dedup import _compute_content_hash, deduplicate
 from app.crawler.engine import CrawlItem
 from app.core.database import get_db
 from app.repositories.item_repo import item_repo
@@ -113,6 +113,37 @@ class TestCrossProviderObservations:
 
         resync = deduplicate([_item(task_a, "https://news.a.com/x?utm=2")], task_a)
         assert resync == [], "同来源重复观测必须被去重"
+
+    def test_resync_deduped_when_hash_exists_under_multiple_sources(self):
+        """同一 content_hash 已被多个来源各观测一次（跨源场景）后，
+        两个来源的重同步都必须被拦——hash→身份的字典折叠曾让拦截键
+        随行序在多来源之间翻转，重同步时而被拦时而放行。"""
+        task_a = _task("https://news.a.com/")
+        task_b = _task("https://news.b.com/")
+        content_hash = _compute_content_hash(
+            _item(task_a, "https://news.a.com/x")
+        )
+        item_repo.bulk_insert([
+            {
+                "task_id": task_a,
+                "title": "同一篇报道", "url": "https://news.a.com/x",
+                "url_hash": uuid.uuid4().hex, "summary": "相同摘要",
+                "content_hash": content_hash,
+                "source_key": "news.a.com",
+            },
+            {
+                "task_id": task_b,
+                "title": "同一篇报道", "url": "https://news.b.com/y",
+                "url_hash": uuid.uuid4().hex, "summary": "相同摘要",
+                "content_hash": content_hash,
+                "source_key": "news.b.com",
+            },
+        ])
+
+        assert deduplicate([_item(task_a, "https://news.a.com/z")], task_a) == [], \
+            "多来源同 hash 时 A 来源重同步必须被去重"
+        assert deduplicate([_item(task_b, "https://news.b.com/w")], task_b) == [], \
+            "多来源同 hash 时 B 来源重同步必须被去重"
 
     def test_legacy_rows_without_source_key_keep_conservative_behavior(self):
         """回填前的历史行（source_key NULL）不参与内容指纹匹配：
