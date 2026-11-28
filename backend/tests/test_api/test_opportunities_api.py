@@ -150,6 +150,19 @@ class TestListing:
         row = next(o for o in rows if o["origin_id"] == item_id)
         assert row["evidence"]["id"] == item_id
 
+    def test_list_rows_carry_audit_events_like_detail(self):
+        """列表行必须带 events 审计数组——前端列表页直接读
+        opp.events.length，缺字段会让机会板在首条机会创建后崩掉。"""
+        item_id = _item()
+        opp = client.post("/api/opportunities", json={
+            "origin_type": "item", "origin_id": item_id,
+        }, headers=_auth()).json()
+
+        rows = client.get("/api/opportunities", headers=_auth()).json()
+        row = next(o for o in rows if o["id"] == opp["id"])
+        assert isinstance(row["events"], list) and len(row["events"]) >= 1
+        assert row["events"][0]["opportunity_id"] == opp["id"]
+
 
 class TestDelete:
     def test_delete_opportunity(self):

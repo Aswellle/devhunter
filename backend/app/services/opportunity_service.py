@@ -76,6 +76,9 @@ class OpportunityService:
         limit: int = 200,
     ) -> list[dict[str, Any]]:
         rows = opportunity_repo.list(status=status, origin_type=origin_type, limit=limit)
+        events_by_id = opportunity_repo.get_events_for_ids(
+            [row["id"] for row in rows]
+        )
         for row in rows:
             try:
                 row["evidence"] = self._origin_evidence(row["origin_type"], row["origin_id"])
@@ -83,6 +86,8 @@ class OpportunityService:
                 # 原始证据已随 TTL/删除消失：保留机会记录但标注证据缺失
                 row["evidence"] = None
                 row["evidence_missing"] = True
+            # 列表行与详情同形携带审计事件：前端列表页直接读 opp.events
+            row["events"] = events_by_id.get(row["id"], [])
         return rows
 
     def update(self, opp_id: str, data: dict[str, Any]) -> dict[str, Any]:

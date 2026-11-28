@@ -163,6 +163,23 @@ class OpportunityRepository:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    def get_events_for_ids(self, opp_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+        """批量取审计事件（机会板列表用）：一次 IN 查询按 id 分组，
+        避免列表页对每行各发一条查询。无事件的 id 映射为空列表。"""
+        result = {opp_id: [] for opp_id in opp_ids}
+        if not opp_ids:
+            return result
+        placeholders = ",".join(["?"] * len(opp_ids))
+        with get_db() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM opportunity_events WHERE opportunity_id IN ({placeholders})"
+                " ORDER BY created_at ASC",
+                opp_ids,
+            ).fetchall()
+        for row in rows:
+            result[row["opportunity_id"]].append(dict(row))
+        return result
+
     def delete(self, opp_id: str) -> bool:
         with get_db() as conn:
             cursor = conn.execute("DELETE FROM opportunities WHERE id = ?", (opp_id,))
