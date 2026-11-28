@@ -124,6 +124,17 @@ def _store_etag(url: str, etag: str | None) -> None:
 
 # ── Link header 分页 ────────────────────────────────────────────
 
+def _is_api_github_host(url: str) -> bool:
+    """分页只跟随 api.github.com：Link 头来自响应方，跟随它等于把
+    Bearer 凭据发往第三方主机（SSRF pinning 只挡内网 IP，挡不住公网）。"""
+    from urllib.parse import urlparse
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.scheme == "https" and (parsed.hostname or "") == "api.github.com"
+
+
 def _next_link(link_header: str | None) -> str | None:
     if not link_header:
         return None
@@ -288,6 +299,14 @@ def fetch(
                 items.append(item)
 
         next_url = _next_link(response.headers.get("link"))
+        if next_url and not _is_api_github_host(next_url):
+            # 来源不明的分页目标：停止分页、保留已取条目（该头本身不可信，
+            # 不据此标记 partial）
+            logger.warning(
+                "GitHub pagination stopped: Link next host %s is not api.github.com",
+                next_url,
+            )
+            next_url = None
 
     if fresh_etag:
         _store_etag(url, fresh_etag)

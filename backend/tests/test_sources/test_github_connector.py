@@ -366,3 +366,30 @@ class TestPartialSemantics:
         assert result.error is None
         assert result.is_partial is False
         assert result.stop_reason == ""
+
+
+class TestPaginationHostBoundary:
+    def test_pagination_never_follows_off_host_links(self, monkeypatch):
+        """Link 头的 next_url 必须限定在 api.github.com——携带 Bearer
+        凭据的请求不得跟随来源不明的跳转主机（token 只发往
+        api.github.com；SSRF pinning 挡内网 IP，但公网第三方主机挡不了）。"""
+        client = _Client([
+            _Resp(payload=[{
+                "id": 1, "name": "v1", "tag_name": "v1",
+                "html_url": "https://github.com/o/r/releases/tag/v1",
+                "created_at": "2026-11-27T00:00:00Z",
+            }],
+                headers={
+                    "content-type": "application/json",
+                    "link": '<https://evil.example.com/page2>; rel="next"',
+                }),
+        ])
+        monkeypatch.setattr(gh, "get_http_client", lambda: client)
+
+        result = gh.fetch("https://github.com/o/r/releases", "releases",
+                          token="ghp_configured")
+
+        assert result.error is None
+        assert len(result.items) == 1, "第 1 页条目保留"
+        assert all("evil.example.com" not in str(u) for u, _ in client.calls), \
+            "不得向非 api.github.com 主机发起请求"
