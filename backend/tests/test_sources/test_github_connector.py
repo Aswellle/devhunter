@@ -221,6 +221,32 @@ class TestRateLimits:
         assert "rate limit" in result.error.lower()
         assert "token" in result.error.lower(), "错误文案需提示配置 token"
 
+    def test_quota_hint_mentions_token_only_when_unconfigured(self, monkeypatch):
+        """「未配置 token」的提示必须以实际配置为准——旧实现判的是
+        *响应* 头里的 authorization（响应头从不回显请求头，恒为假），
+        即使已配置 GITHUB_TOKEN 也照样提示未配置，误导排障。"""
+        headers = {
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1735689600",
+        }
+        client = _Client([_Resp(status_code=403,
+                                payload={"message": "API rate limit exceeded"},
+                                headers=headers)])
+        monkeypatch.setattr(gh, "get_http_client", lambda: client)
+        with_token = gh.fetch("https://github.com/o/r/releases", "releases",
+                              token="ghp_configured")
+        assert with_token.error is not None
+        assert "未配置" not in with_token.error
+
+        client2 = _Client([_Resp(status_code=403,
+                                 payload={"message": "API rate limit exceeded"},
+                                 headers=headers)])
+        monkeypatch.setattr(gh, "get_http_client", lambda: client2)
+        without_token = gh.fetch("https://github.com/o/r/releases", "releases",
+                                 token="")
+        assert without_token.error is not None
+        assert "未配置" in without_token.error
+
     def test_token_sent_only_to_api_github_com(self, monkeypatch):
         client = _Client([_Resp(payload=[{"id": 1, "name": "v1", "tag_name": "v1",
                                           "html_url": "https://github.com/o/r/releases/1",

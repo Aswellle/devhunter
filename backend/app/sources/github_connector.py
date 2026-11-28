@@ -136,8 +136,11 @@ def _next_link(link_header: str | None) -> str | None:
     return None
 
 
-def _rate_limit_error(response: httpx.Response) -> str | None:
-    """把配额耗尽/限流响应转成可行动错误；非限流错误返回 None。"""
+def _rate_limit_error(response: httpx.Response, has_token: bool) -> str | None:
+    """把配额耗尽/限流响应转成可行动错误；非限流错误返回 None。
+
+    「未配置 token」的提示以实际配置为准：响应头不会回显请求的
+    Authorization，按响应头判断恒为未配置，误导已配置 token 的排障。"""
     if response.status_code not in (403, 429):
         return None
     headers = response.headers
@@ -146,7 +149,7 @@ def _rate_limit_error(response: httpx.Response) -> str | None:
         reset = headers.get("x-ratelimit-reset")
         retry_after = headers.get("retry-after")
         detail = ""
-        if remaining == "0" and not headers.get("authorization"):
+        if remaining == "0" and not has_token:
             detail = "（未配置 token 时 GitHub 限额为 60 次/小时，配置 GITHUB_TOKEN 可提升）"
         wait = ""
         if retry_after and retry_after.isdigit():
@@ -253,7 +256,7 @@ def fetch(
             return CrawlResult(items=[], pages_fetched=pages, http_status=304,
                                extracted_count=total_extracted)
         if response.status_code >= 400:
-            rate_err = _rate_limit_error(response)
+            rate_err = _rate_limit_error(response, has_token=bool(token))
             if rate_err:
                 return CrawlResult(error=rate_err, http_status=response.status_code,
                                    pages_fetched=pages)
