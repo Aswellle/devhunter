@@ -291,10 +291,22 @@ def fetch(
 
     if fresh_etag:
         _store_etag(url, fresh_etag)
+
+    # 部分成功语义（与引擎一致）：条目数达到单次上限 / 页数用尽仍有
+    # 下一页都必须显式标记——截断结果冒充完整成功会让用户误以为全量
+    is_partial = False
+    stop_reason = ""
+    if len(items) >= MAX_ITEMS:
+        is_partial, stop_reason = True, "item_limit"
+    elif next_url and pages >= MAX_PAGES:
+        is_partial, stop_reason = True, "page_limit"
+
     return CrawlResult(
         items=items[:MAX_ITEMS],
         http_status=200,
         list_count=total_extracted,
         extracted_count=total_extracted,
         pages_fetched=pages,
+        is_partial=is_partial,
+        stop_reason=stop_reason,
     )

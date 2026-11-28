@@ -268,3 +268,41 @@ class TestEngineIntegration:
         tpl = get_template("reddit_official")
         assert tpl is not None
         assert tpl.selector_list.startswith("reddit:")
+
+
+class TestPartialSemantics:
+    def test_listing_at_cap_marks_partial(self, monkeypatch):
+        """返回条目数达到单次上限 → 标记 is_partial + item_limit：
+        API 的 limit 参数截断了列表，可能还有更多帖子未取。
+        自然完成（少于上限）不得误标。"""
+        monkeypatch.setattr(rd.settings, "reddit_client_id", "cid")
+        monkeypatch.setattr(rd.settings, "reddit_client_secret", "csecret")
+
+        def _listing(count: int) -> dict:
+            return {"data": {"children": [
+                {"data": {"title": f"t{i}", "permalink": f"/r/x/comments/{i}",
+                          "id": str(i), "subreddit": "x",
+                          "created_utc": 1735689600.0 + i}}
+                for i in range(count)
+            ]}}
+
+        client = _Client([
+            _Resp(payload={"access_token": "t", "expires_in": 3600}),
+            _Resp(payload=_listing(rd.MAX_ITEMS)),
+        ])
+        monkeypatch.setattr(rd, "get_http_client", lambda: client)
+        capped = rd.fetch("https://www.reddit.com/r/rust/", mode="new")
+        assert capped.error is None
+        assert len(capped.items) == rd.MAX_ITEMS
+        assert capped.is_partial is True
+        assert capped.stop_reason == "item_limit"
+
+        client2 = _Client([
+            _Resp(payload={"access_token": "t2", "expires_in": 3600}),
+            _Resp(payload=_listing(3)),
+        ])
+        monkeypatch.setattr(rd, "get_http_client", lambda: client2)
+        natural = rd.fetch("https://www.reddit.com/r/rust/", mode="new")
+        assert natural.error is None
+        assert natural.is_partial is False
+        assert natural.stop_reason == ""

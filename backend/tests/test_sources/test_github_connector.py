@@ -304,3 +304,65 @@ class TestTaskCreation:
         assert resp.status_code == 201, resp.text
         body = resp.json()
         assert body["selector_list"] == "github:releases"
+
+
+class TestPartialSemantics:
+    def test_page_cap_marks_partial(self, monkeypatch):
+        """页数用尽仍有下一页 → is_partial + page_limit（与引擎的部分
+        成功语义一致，UI 不把截断结果当完整成功）。"""
+        pages = [
+            _Resp(
+                payload=[{
+                    "id": i, "name": f"v{i}", "tag_name": f"v{i}",
+                    "html_url": f"https://github.com/o/r/releases/tag/v{i}",
+                    "created_at": "2026-11-27T00:00:00Z",
+                }],
+                headers={
+                    "content-type": "application/json",
+                    "link": '<https://api.github.com/repos/o/r/releases?page=9>; rel="next"',
+                },
+            )
+            for i in range(gh.MAX_PAGES)
+        ]
+        monkeypatch.setattr(gh, "get_http_client", lambda: _Client(pages))
+
+        result = gh.fetch("https://github.com/o/r/releases", "releases", token="")
+
+        assert result.error is None
+        assert result.pages_fetched == gh.MAX_PAGES
+        assert result.is_partial is True
+        assert result.stop_reason == "page_limit"
+
+    def test_item_cap_marks_partial(self, monkeypatch):
+        """达到条目上限 → 截断保留前 N 条并标记 item_limit。"""
+        monkeypatch.setattr(gh, "MAX_ITEMS", 5)
+        payload = [
+            {"id": i, "name": f"v{i}", "tag_name": f"v{i}",
+             "html_url": f"https://github.com/o/r/releases/tag/v{i}",
+             "created_at": "2026-11-27T00:00:00Z"}
+            for i in range(6)
+        ]
+        monkeypatch.setattr(gh, "get_http_client", lambda: _Client([
+            _Resp(payload=payload),
+        ]))
+
+        result = gh.fetch("https://github.com/o/r/releases", "releases", token="")
+
+        assert result.error is None
+        assert len(result.items) == 5
+        assert result.is_partial is True
+        assert result.stop_reason == "item_limit"
+
+    def test_natural_completion_is_not_partial(self, monkeypatch):
+        """无下一页且未达上限 → 完整成功，不得误标 partial。"""
+        monkeypatch.setattr(gh, "get_http_client", lambda: _Client([
+            _Resp(payload=[{"id": 1, "name": "v1", "tag_name": "v1",
+                            "html_url": "https://github.com/o/r/releases/tag/v1",
+                            "created_at": "2026-11-27T00:00:00Z"}]),
+        ]))
+
+        result = gh.fetch("https://github.com/o/r/releases", "releases", token="")
+
+        assert result.error is None
+        assert result.is_partial is False
+        assert result.stop_reason == ""

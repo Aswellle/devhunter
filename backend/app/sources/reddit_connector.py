@@ -221,9 +221,16 @@ def fetch(source_url: str, mode: str = "new", on_progress: Any = None) -> CrawlR
         if item:
             items.append(item)
 
+    # 部分成功语义（与引擎一致）：单次请求的 limit 参数把列表截断时
+    # （返回条目数达到上限），可能还有更多帖子未取——显式标记，不让
+    # 截断结果冒充完整成功
+    is_partial = len(items) >= MAX_ITEMS
+
     return CrawlResult(
         items=items[:MAX_ITEMS],
         http_status=response.status_code,
         list_count=len(children),
         extracted_count=len(items),
+        is_partial=is_partial,
+        stop_reason="item_limit" if is_partial else "",
     )
