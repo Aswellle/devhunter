@@ -687,8 +687,10 @@ def _fetch_page_with_retry(
             last_error = f"HTTP {status} {e.response.reason_phrase}"
             if status == 429 and mode != "json-post":
                 retry_delay = _rate_limit_delay(e.response)
+                # 可重试的常规路径发 fetch_retry（不是 fetch_error）：
+                # 限流后大概率恢复，标红步骤机会把正常执行渲染成失败
                 _emit(
-                    on_progress, "fetch_error",
+                    on_progress, "fetch_retry",
                     f"来源限流（HTTP 429），{retry_delay:.0f}s 后重试",
                     {"status": status, "attempt": attempt, "retry_delay": retry_delay},
                 )

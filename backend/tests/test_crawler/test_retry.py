@@ -172,3 +172,22 @@ def test_bounded_response_decodes_compressed_headers_correctly():
     assert response.text == plaintext.decode("utf-8")
     assert response.headers.get("content-encoding") is None
     assert response.headers.get("content-length") == str(len(plaintext))
+
+
+def test_429_retry_emits_fetch_retry_not_fetch_error():
+    """GET 429 是可重试的常规路径（X 嵌入时间线按 IP 限流，短暂等待
+    后通常恢复），发 fetch_error 会让前端步骤机标红——重试尝试必须
+    发 fetch_retry，保留给真正的终态错误。"""
+    client = _make_client([
+        _FakeResponse(429),
+        _FakeResponse(200, json_body={}),
+    ])
+    events: list[str] = []
+    outcome = _fetch_page_with_retry(
+        client, "http://example.com/", "json", {}, {}, timeout=5.0,
+        on_progress=lambda etype, msg, data: events.append(etype),
+    )
+    assert outcome.error is None
+    assert outcome.retries_used == 1
+    assert "fetch_retry" in events, "429 重试应发 fetch_retry 事件"
+    assert "fetch_error" not in events, "可重试的 429 不得把步骤机标红"

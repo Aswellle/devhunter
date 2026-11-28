@@ -39,6 +39,7 @@ const EVENT_TO_STEP: Record<string, { step: StepId; activate?: boolean; done?: b
   fetch_connecting:{ step: 'fetch',  activate: true },
   fetch_done:      { step: 'fetch',  done: true  },
   fetch_error:     { step: 'fetch',  error: true },
+  fetch_retry:     { step: 'fetch',  activate: true },
   parse_start:     { step: 'parse',  activate: true },
   parse_done:      { step: 'parse',  done: true  },
   parse_error:     { step: 'parse',  error: true },
