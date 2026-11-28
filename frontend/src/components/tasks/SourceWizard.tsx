@@ -150,13 +150,16 @@ export function SourceWizard({ onClose, onCreated }: SourceWizardProps) {
   })
 
   const testMutation = useMutation({
-    // 语义验证与预览使用完全相同的选择器配置
+    // 语义验证与预览使用完全相同的选择器配置——next_page 必须参与：
+    // 漏掉它会让坏掉的分页选择器通过验证，任务以 active 状态保存后
+    // 永远只抓第一页（引擎按 next_page 键读取并实际翻页）
     mutationFn: () =>
       sourcesApi.test(url, {
         list: selectors.list,
         title: selectors.title,
         link: selectors.link,
         summary: selectors.summary,
+        next_page: selectors.next_page,
       }),
     onSuccess: (data) => {
       setTestResult(data)
