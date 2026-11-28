@@ -15,10 +15,23 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
+import pytest
+
 from app.core.database import get_db
 from app.repositories.item_repo import item_repo
 from app.repositories.task_repo import task_repo
 from app.services.thread_service import thread_service
+
+
+@pytest.fixture(autouse=True)
+def _private_db(monkeypatch, tmp_path):
+    """断言聚类形状/全局计数的测试必须与共享 session 库隔离：同词表
+    种子（alpha topic…）会跨测试互聚，命中与否随运行顺序漂移（曾以
+    1/5 概率翻车）。私有库让每个测试从空白状态开始。"""
+    from app.core import database as database_module
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "db_path", str(tmp_path / "isolated.db"))
+    database_module.init_database()
 
 
 def _task_id() -> str:

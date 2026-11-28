@@ -68,6 +68,15 @@ class TestThreadService:
 
 
 class TestRecomputeAllThreads:
+    @pytest.fixture(autouse=True)
+    def _private_db(self, monkeypatch, tmp_path):
+        """重建断言依赖聚类形状，共享库的同词表种子跨测试互聚、
+        随运行顺序漂移——用私有库从空白状态开始。"""
+        from app.core import database as database_module
+        from app.core.config import settings
+        monkeypatch.setattr(settings, "db_path", str(tmp_path / "isolated.db"))
+        database_module.init_database()
+
     """Thread 全量重建测试"""
 
     def _seed_items(self, titles: list[str]) -> list[dict]:
