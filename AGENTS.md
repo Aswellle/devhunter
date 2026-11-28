@@ -95,7 +95,7 @@ devhunter/
 │   │   └── utils/          # 哈希、URL、相似度工具
 │   ├── migrations/         # 36 个纯 SQL 迁移文件（001–036）
 │   ├── templates/          # 预设爬取模板（JSON）
-│   ├── tests/              # 79 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
+│   ├── tests/              # 81 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
 │   ├── run.py              # 本地开发入口
 │   ├── e2e_test.py         # 独立 E2E 测试（自包含，使用临时 DB）
 │   └── pyproject.toml      # pytest 配置、依赖
@@ -240,7 +240,7 @@ git config core.hooksPath .githooks    # 克隆后执行一次：启用提交信
   - **服务/仓储集成测试** — 使用共享的 session 级 SQLite 测试 DB 并应用迁移
   - **API 测试** — 通过 FastAPI `TestClient` 覆盖完整 ASGI 栈
 - **Fixture：** `backend/tests/conftest.py` — session 级临时 SQLite DB 带迁移，autouse monkeypatch 覆盖 `config.settings.db_path`
-- **组织：** 79 个测试文件，12 个领域模块：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
+- **组织：** 81 个测试文件，12 个领域模块：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
 - **模式：**
   - API 测试使用 FastAPI `TestClient` + `_auth_headers()` Bearer token 辅助函数
   - 爬取器测试使用 `_FakeResponse` + `_ScriptedClient`（脚本化响应序列 + `.calls` 计数器）
@@ -484,10 +484,13 @@ SQLite，WAL 模式。关键表：
 38. **推荐候选分批打分 + 有界 Top-K**：候选按页（500/页，最多 40 页）遍历全部 7 天条目，最小堆保留全局最高分 K=500——不要回到"第一页里的 Top-N"；触及上限记录日志。`score_candidates` 契约从"全部过阈值候选"变为"全局 Top-500"（消费方只取头部与等距采样，不受影响）。
 39. **连接器模式必须三处同步**：新增 `github:` / `reddit:` 解析模式时（实现分别在 `sources/github_connector.py` 与 `sources/reddit_connector.py`），`engine._parse_mode`、`schemas/task.py` 的 `_selector_mode` 与 `PRESET_TEMPLATES`、`templates/sources.json` 必须同时更新；`scripts/check_docs.py` 会校验 schema 预设集合与 JSON id 集合完全相等（历史坑：只改 JSON 会让任务创建 400）。GitHub 请求域名固定 `api.github.com`，Reddit 固定 `oauth.reddit.com`，token 绝不发往其他主机。
 40. **Reddit 凭据与数据用途边界**：只走官方 OAuth（application-only），不抓 HTML/JSON 绕过访问控制；凭据仅环境变量注入、不写模板/数据库，撤销即轮换应用 secret；条目按 `REDDIT_ITEM_TTL_DAYS`（默认 30 天）每日清理以履行删除同步，逐帖存在性轮询不应引入（成本高且易触发限流）。采集内容仅供个人阅读/聚合，不得用于模型训练；LLM 摘要须把帖子文本视为不可信输入。
-41. **通知投递的幂等与安全**：`(rule_id, event_key)` 唯一约束决定"同事件只通知一次"；新增触发源必须提供稳定 event_key。投递前每次都做 SSRF 预检（fail-closed），重试按 1/2/4/8/16 分钟退避、5 次进 dead-letter；错误信息只记状态码/异常类型，**绝不能回显 webhook URL**（可能含 path token）。渠道创建/修改 API 同样预检，不安全地址不得落库。
+41. **通知投递的幂等与安全**：`(rule_id, event_key)` 唯一约束决定"同事件只通知一次"；新增触发源必须提供稳定 event_key。投递前每次都做 SSRF 预检（fail-closed），重试按 1/2/4/8/16 分钟退避、5 次重试后进 dead-letter（共 6 次投递尝试——上限若与退避档数相同，末档 16 分钟永远轮空）；错误信息只记状态码/异常类型，**绝不能回显 webhook URL**（可能含 path token）。渠道创建/修改 API 同样预检，不安全地址不得落库。
 42. **机会板审计不可丢**：`opportunity_repo.update` 在"仅事件无字段"（状态/优先级/笔记/标签/提醒变更）时也必须写入 `opportunity_events`——提前 return 会静默丢审计（已修）。机会记录不级联删除原始证据；证据因 TTL 清理缺失时列表返回 `evidence_missing` 而不是隐藏机会。
 43. **liveness 与 readiness 分离**：`/api/health` 只答进程存活；`/api/ready` 检查 DB `SELECT 1`、`PRAGMA user_version` 对照最新迁移文件、Scheduler 已启动，任一失败 503。Compose healthcheck 探 readiness——不要在 `/health` 里加 DB/Scheduler 探测（会让 liveness 误报进程死亡）。
 44. **任务 status 必须由 insert 保留**：`task_repo.insert` 曾硬编码 `'active'`，草稿（向导验证失败、OPML 导入）被直接启用并进入调度；insert 现只接受 active/paused（其余回退 active）。`execute_task` 对 paused 有早退守卫，但"注册 Job 即视为会抓取"仍是错误假设——新写入路径必须显式传 status。
 45. **机器令牌的三种身份与 query 兼容开关**：出口端点校验顺序是命名令牌（`token:<name>`）→ legacy machine-token → 用户 JWT Cookie；`ALLOW_QUERY_TOKEN=false` 时 query token 完全忽略（Cookie 登录不受影响）。命名令牌每次校验都查库（撤销/过期立即生效），绝不进程内缓存；明文只在创建响应出现一次，列表/日志都不得出现明文或哈希；`token=` 查询参数由 `_TokenRedactionFilter` 统一脱敏。
 46. **dwell 埋点双侧控制**：前端 `useDwellTracking`（IntersectionObserver ≥60% 可见 + 前台 + 5s 阈值 + sessionStorage 每条目一次）只防客户端噪声；服务端 `record_interaction` 对 dwell 还有 60 分钟去重窗口兜底（重复上报返回已有记录）。新增交互类型或客户端埋点时两侧都要有控制，缺一侧就会被灌水。
 47. **负反馈撤销是物理删除**：`DELETE /api/user-prefs/feedback/{id}` 删行即恢复推荐（`get_negative_feedback_map` 立即不再排除）；不做软删除/revoked 列（018 表无该列，屏蔽历史价值低于恢复路径的简单性）。Profile 页「屏蔽管理」卡片消费 GET/DELETE，撤销成功必须同时失效 `queryKeys.userPrefs.negativeFeedback()` 与 `queryKeys.recommendations.all`。
+48. **列表与详情端点响应必须同形**：opportunities 的 `list()` 曾只附 evidence 不带 events，前端列表页直接读 `opp.events.length`——首条机会创建后列表 refetch 即 TypeError 崩掉主流程（空状态冒烟测试测不出）。新增列表端点先写契约测试断言列表行包含前端消费的全部字段；证据类字段在来源消失时降级 `evidence_missing` 必须覆盖 list/get/update 三条路径（详情/更新抛 400 会让机会永远无法关闭，且 update 先落审计再抛错会让用户看到失败而变更已生效）。
+49. **外链 href 必须过 isSafeExternalUrl**：凡是以 href 渲染爬取来源 URL 的组件都要先过 `utils/url.ts` 的守卫，不安全时降级为不可导航的纯文本（ItemCard/ThreadCard/ClampText 等均已遵守，OpportunityPage 曾是唯一遗漏——爬取 URL 可携带 `javascript:`/`data:`，是点击型存储 XSS）。thread 证据等内部路由链接不走该守卫；统一带 `rel="noopener noreferrer"`。
+50. **GitHub 分页只跟随 api.github.com**：Link 头来自响应方，跟随它等于把 Bearer 凭据发往第三方主机（连接层 SSRF pinning 只挡内网 IP）；分页目标必须 https + api.github.com，否则停止分页保留已取条目。ETag 只在抓取以成功结果返回前落库——第 1 页成功即落库会让失败批在下次 304 中被静默丢掉。
