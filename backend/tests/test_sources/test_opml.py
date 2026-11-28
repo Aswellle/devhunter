@@ -211,3 +211,18 @@ class TestOpmlExportApi:
         assert resp.status_code == 200
         assert resp.headers["content-type"].startswith("text/x-opml")
         assert "<opml" in resp.text
+
+
+class TestEntityHardening:
+    def test_entity_declaration_is_rejected(self):
+        """带 DTD 实体声明的 OPML 必须直接拒绝：实体扩展是 XML 炸弹的
+        经典载体，解析层应禁用 DTD，而不是依赖放大阈值兜底。"""
+        content = (
+            '<?xml version="1.0"?>'
+            '<!DOCTYPE opml [<!ENTITY laugh "lol">]>'
+            '<opml version="1.0"><head><title>&laugh;</title></head>'
+            '<body><outline type="rss" text="A"'
+            ' xmlUrl="https://a.example/feed"/></body></opml>'
+        )
+        with pytest.raises(ValueError):
+            opml.parse_opml(content)

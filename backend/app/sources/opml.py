@@ -8,7 +8,8 @@ rss: 任务，用户确认后才在任务页启用。导出路径：把已启用
 """
 import html
 import logging
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as SafeET
+from defusedxml import DefusedXmlException
 from typing import Any
 from urllib.parse import urlparse
 
@@ -47,9 +48,12 @@ def parse_opml(content: str) -> list[dict[str, str]]:
     if len(content.encode("utf-8", errors="ignore")) > MAX_OPML_BYTES:
         raise ValueError("OPML 文件过大（上限 2MB）")
     try:
-        root = ET.fromstring(content)
-    except ET.ParseError as e:
+        root = SafeET.fromstring(content)
+    except SafeET.ParseError as e:
         raise ValueError(f"OPML 解析失败：{e}") from e
+    except DefusedXmlException as e:
+        # DTD/实体声明一律拒绝：实体扩展是 XML 炸弹的经典载体
+        raise ValueError(f"OPML 含 DTD/实体声明，已拒绝解析（{type(e).__name__}）") from e
 
     if root.tag.lower() != "opml":
         raise ValueError("不是有效的 OPML 文件（根元素不是 <opml>）")
