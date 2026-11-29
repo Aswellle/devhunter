@@ -27,3 +27,6 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/.auth/
 backend/e2e-artifacts/
+
+# ADR 决策记录：本地工作产物，不入公共仓库（与 docs 其它文档同策略）
+docs/adr/
