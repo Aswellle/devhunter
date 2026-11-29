@@ -6,6 +6,7 @@ tests/test_api/test_opportunities_api.py
 任何操作都能回到原始证据。
 """
 import uuid
+from typing import get_args
 
 from fastapi.testclient import TestClient
 
@@ -206,3 +207,54 @@ class TestDelete:
                              headers=_auth()).status_code == 204
         assert client.get(f"/api/opportunities/{opp['id']}",
                           headers=_auth()).status_code == 404
+
+
+class TestResponseShapeContract:
+    """结构性加固（架构评审）：列表与详情端点必须同形，且由 FastAPI
+    response_model 机械强制——之前 list() 与 get() 形状漂移（list 缺
+    events）只靠 review 文化兜底，首条机会创建后前端列表页即崩。"""
+
+    def test_list_and_detail_have_identical_keys(self):
+        item_id = _item()
+        opp = client.post("/api/opportunities", json={
+            "origin_type": "item", "origin_id": item_id,
+        }, headers=_auth()).json()
+
+        detail = client.get(f"/api/opportunities/{opp['id']}",
+                            headers=_auth()).json()
+        rows = client.get("/api/opportunities", headers=_auth()).json()
+        row = next(o for o in rows if o["id"] == opp["id"])
+        assert set(row.keys()) == set(detail.keys()), (
+            "列表行与详情响应必须字段一致——前端对两者按同一类型消费"
+        )
+
+    def test_endpoints_declare_enforcing_response_models(self):
+        """机会板两个 GET 端点必须声明 response_model，且列表/详情共用
+        同一模型——形状漂移在请求时即被 Pydantic 校验拦下（500 而非
+        静默缺字段）。"""
+        from app.api.opportunities import router as opp_router
+
+        models = {}
+        for route in opp_router.routes:
+            if route.methods and "GET" in route.methods:
+                name = getattr(route, "name", "")
+                models[name] = route.response_model
+        assert models.get("list_opportunities") is not None, \
+            "列表端点必须声明 response_model"
+        assert models.get("get_opportunity") is not None, \
+            "详情端点必须声明 response_model"
+        detail_model = models["get_opportunity"]
+        list_item_model = get_args(models["list_opportunities"])[0]
+        assert list_item_model is detail_model, \
+            "列表与详情必须共用同一响应模型（同形由类型定义锁定）"
+        list_item_fields = detail_model.model_fields
+        for key in ("evidence", "evidence_missing", "events", "tags"):
+            assert key in list_item_fields, f"响应模型缺前端消费的 {key}"
+        evidence_annotation = list_item_fields["evidence"].annotation
+        evidence_model = next(
+            arg for arg in get_args(evidence_annotation)
+            if hasattr(arg, "model_fields")
+        )
+        evidence_fields = evidence_model.model_fields
+        for key in ("type", "id", "title", "url"):
+            assert key in evidence_fields, f"证据模型缺前端消费的 {key}"
