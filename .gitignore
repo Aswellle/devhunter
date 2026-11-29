@@ -21,3 +21,9 @@ prompt.md
 FUTURE_IMPROVEMENTS.md
 DESIGN.md
 .backend-dev.log
+
+# Playwright E2E artifacts（本地运行产物，不入库）
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/.auth/
+backend/e2e-artifacts/
