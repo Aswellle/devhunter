@@ -38,7 +38,10 @@ def _deterministic_ssrf(monkeypatch):
             return False, f"禁止访问私有/保留 IP 地址: {host}", None
         return True, "", None
 
+    # opml.py 是模块级 from-import（绑定副本），替换 core/ssrf 不会影响它——
+    # 两个绑定点都要打桩，否则 .example 保留 TLD 必然 NXDOMAIN fail-closed
     monkeypatch.setattr("app.core.ssrf.resolve_and_validate_url", fake_resolve)
+    monkeypatch.setattr("app.sources.opml.resolve_and_validate_url", fake_resolve)
 
 
 def _iso(*, days: float = 0) -> str:
