@@ -95,7 +95,7 @@ devhunter/
 │   │   └── utils/          # 哈希、URL、相似度工具
 │   ├── migrations/         # 36 个纯 SQL 迁移文件（001–036）
 │   ├── templates/          # 预设爬取模板（JSON）
-│   ├── tests/              # 84 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
+│   ├── tests/              # 86 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
 │   ├── run.py              # 本地开发入口
 │   ├── e2e_test.py         # 独立 E2E 测试（自包含，使用临时 DB）
 │   └── pyproject.toml      # pytest 配置、依赖
@@ -240,7 +240,7 @@ git config core.hooksPath .githooks    # 克隆后执行一次：启用提交信
   - **服务/仓储集成测试** — 使用共享的 session 级 SQLite 测试 DB 并应用迁移
   - **API 测试** — 通过 FastAPI `TestClient` 覆盖完整 ASGI 栈
 - **Fixture：** `backend/tests/conftest.py` — session 级临时 SQLite DB 带迁移，autouse monkeypatch 覆盖 `config.settings.db_path`
-- **组织：** 84 个测试文件，13 个领域模块（新增 test_integration 联调）：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_integration/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
+- **组织：** 86 个测试文件，13 个领域模块（新增 test_integration 联调）：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_integration/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
 - **模式：**
   - API 测试使用 FastAPI `TestClient` + `_auth_headers()` Bearer token 辅助函数
   - 爬取器测试使用 `_FakeResponse` + `_ScriptedClient`（脚本化响应序列 + `.calls` 计数器）
@@ -249,8 +249,8 @@ git config core.hooksPath .githooks    # 克隆后执行一次：启用提交信
   - 断言聚类形状或全局计数的测试用私有 DB fixture（monkeypatch `settings.db_path` + `init_database()`）隔离——共享 session 库里同词表种子（alpha topic…）会跨测试互聚，命中与否随运行顺序漂移
   - 类分组：`Test*API`、`Test*Service` 等
   - 中文 docstring 保持一致
-- **无前端测试：** 前端尚无测试基础设施。
-- **无 CI 流水线：** 无 `.github/workflows` 或类似配置。
+- **前端测试：** Vitest 4 + Testing Library 16（`frontend/src/**/*.test.tsx`，`npm test`）——utils 守卫/组件契约/hooks/集成；浏览器 E2E 走 Playwright（`frontend/e2e/`，`npx playwright test`，webServer 自编排 uvicorn+vite，种子经 backend/e2e_seed.py）
+- **CI：** `.github/workflows/ci.yml`——Backend Tests / Backend E2E Smoke / Frontend Quality（Vitest+ESLint+tsc+build）/ Frontend E2E（Playwright）/ Docs Consistency，全部纳入 CI Gate。
 - **覆盖率：** `pytest-cov` 可用但无 coverage config 或阈值定义。
 
 ### 运行测试
