@@ -69,13 +69,17 @@ class TestRelevanceRepo:
         assert relevance_label_repo.take_sample_score(item_id) == 0.73
         assert relevance_label_repo.take_sample_score(item_id) is None
 
-    def test_list_scores_orders_desc(self):
-        token = uuid.uuid4().hex[:8]
+    def test_list_scores_contains_labeled_scores(self):
+        """list_scores 读金标表 relevance_labels（win_rate 数据源，SQL 无
+        ORDER BY、顺序未定义）——断言集合包含本用例 upsert 的分数；
+        label_samples（采样快照表）与金标表是两个存储，采样不进金标。"""
         items = [_item() for _ in range(3)]
-        relevance_label_repo.record_samples(list(zip(items, [0.1, 0.9, 0.5])))
-        scores = relevance_label_repo.list_scores()
-        got = [s for s, _n in scores]
-        assert got == sorted(got, reverse=True)
+        mine = [0.1, 0.9, 0.5]
+        for item_id, score in zip(items, mine):
+            relevance_label_repo.upsert(item_id, True, sampled_score=score)
+        relevance_label_repo.record_samples([(_item(), 0.77)])
+        got = {s for s, _n in relevance_label_repo.list_scores()}
+        assert {0.1, 0.9, 0.5} <= got
 
     def test_summary_shape(self):
         summary = relevance_label_repo.summary()
