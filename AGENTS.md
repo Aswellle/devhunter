@@ -95,7 +95,7 @@ devhunter/
 │   │   └── utils/          # 哈希、URL、相似度工具
 │   ├── migrations/         # 36 个纯 SQL 迁移文件（001–036）
 │   ├── templates/          # 预设爬取模板（JSON）
-│   ├── tests/              # 81 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
+│   ├── tests/              # 84 个测试文件，跨 12 个领域模块 + 迁移测试脚本 + 1 个独立 E2E 脚本
 │   ├── run.py              # 本地开发入口
 │   ├── e2e_test.py         # 独立 E2E 测试（自包含，使用临时 DB）
 │   └── pyproject.toml      # pytest 配置、依赖
@@ -240,7 +240,7 @@ git config core.hooksPath .githooks    # 克隆后执行一次：启用提交信
   - **服务/仓储集成测试** — 使用共享的 session 级 SQLite 测试 DB 并应用迁移
   - **API 测试** — 通过 FastAPI `TestClient` 覆盖完整 ASGI 栈
 - **Fixture：** `backend/tests/conftest.py` — session 级临时 SQLite DB 带迁移，autouse monkeypatch 覆盖 `config.settings.db_path`
-- **组织：** 81 个测试文件，12 个领域模块：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
+- **组织：** 84 个测试文件，13 个领域模块（新增 test_integration 联调）：`test_api/`、`test_core/`、`test_crawler/`、`test_recommendation/`、`test_sources/`、`test_features/`、`test_threads/`、`test_services/`、`test_scheduler/`、`test_execution/`、`test_integration/`、`test_llm/`、`test_repositories/` + `test_migrations.py`
 - **模式：**
   - API 测试使用 FastAPI `TestClient` + `_auth_headers()` Bearer token 辅助函数
   - 爬取器测试使用 `_FakeResponse` + `_ScriptedClient`（脚本化响应序列 + `.calls` 计数器）
