@@ -3,7 +3,7 @@
 # 三道并行检查 + 一个汇总门禁：
 #   backend-tests     pytest 全量单测/集成/API 测试（417+，含覆盖率报告）
 #   backend-e2e       独立 E2E 冒烟（TestClient 全流程：Auth/Task/Items/Executions/错误处理）
-#   frontend-quality  ESLint + TypeScript 编译 + Vite 生产构建
+#   frontend-quality  Vitest/RTL 单测 + ESLint + TypeScript 编译 + Vite 生产构建
 #   gate              汇总：以上任一失败则本推送不合格（可设为分支保护必过项）
 name: CI
 
@@ -101,6 +101,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Vitest + Testing Library：utils/hooks/组件单测与集成（外链守卫、
+      # 停留埋点、负反馈撤销等安全与行为契约）
+      - name: Unit & component tests
+        run: npm test
 
       - name: ESLint
         run: npm run lint
