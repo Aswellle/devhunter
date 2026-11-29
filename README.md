@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/Aswellle/devhunter/actions/workflows/ci.yml/badge.svg)](https://github.com/Aswellle/devhunter/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.11+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.135+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
@@ -147,7 +147,7 @@ npm run dev                 # 界面: http://127.0.0.1:5200
 
 ```mermaid
 flowchart LR
-    A["⏰ APScheduler<br/>Cron / 手动触发"] --> B["🌐 抓取引擎<br/>HTML · JSON · RSS · 分页"]
+    A["⏰ APScheduler<br/>Cron / 手动触发"] --> B["🌐 抓取引擎<br/>HTML · JSON · RSS · X · 官方 API · 分页"]
     B --> C["🧹 三层去重<br/>external_id / url_hash / content_hash"]
     C --> D[("💾 SQLite<br/>WAL + FTS5")]
     D --> E["🧵 Thread 聚合 V2<br/>五因子评分"]
@@ -159,7 +159,7 @@ flowchart LR
 
 **数据流**：API 路由 → 服务层 → 仓储层 → SQLite；调度器跑在独立线程，任务状态以**数据库为唯一真相源**（进程重启后自动恢复全部调度）。
 
-**抓取引擎**：四种解析模式（HTML / `json:` GET / `json-post:` POST / `rss:`），自动重试（指数退避，POST 5xx 不重试防重复副作用），内置 SSRF 防护（私有网段/环回/云元数据地址拦截，DNS 失败 fail-closed，重定向逐跳重校验），响应大小上限保护。
+**抓取引擎**：七种解析模式（HTML / `json:` GET / `json-post:` POST / `rss:` / `x:` 时间线 / `github:` 与 `reddit:` 官方 API），自动重试（指数退避，POST 5xx 不重试防重复副作用），内置 SSRF 防护（私有网段/环回/云元数据地址拦截，DNS 失败 fail-closed，重定向逐跳重校验），响应大小上限保护。
 
 **去重**：三层递进——来源原生 ID（按任务）→ URL hash（全局）→ 内容指纹（title+summary SHA256）。
 
@@ -235,6 +235,19 @@ score = 0.30·词法 + 0.25·实体 + 0.20·语义 + 0.15·时间 + 0.10·来源
 | `reddit_ideas` | Reddit r/SomebodyMakeThis | JSON API | 用户发布创意需求 |
 | `hackernews_ask` | Hacker News Ask HN | RSS | 开发者提问和寻求建议 |
 
+### 官方 API 接入
+
+| 模板 | 平台 | 抓取方式 | 说明 |
+|------|------|----------|------|
+| `x_world` | X（推特） | 时间线嵌入 | 全球热门账号时间线 |
+| `x_chinese` | X（推特） | 时间线嵌入 | 中文科技/开发账号 |
+| `x_tech` | X（推特） | 时间线嵌入 | 技术圈账号时间线 |
+| `x_dev` | X（推特） | 时间线嵌入 | 开发者账号时间线 |
+| `github_repo` | GitHub 官方 API | `github:` | 仓库动态（只读 API） |
+| `github_releases` | GitHub 官方 API | `github:` | 仓库 Release 发布 |
+| `github_issues` | GitHub 官方 API | `github:` | 仓库 Issues（自动滤除 PR） |
+| `reddit_official` | Reddit 官方 API | `reddit:` | 任意 subreddit（OAuth，需配置凭据） |
+
 </details>
 
 ---
@@ -267,6 +280,9 @@ score = 0.30·词法 + 0.25·实体 + 0.20·语义 + 0.15·时间 + 0.10·来源
 | 🏥 来源健康监控 | 可用性 + 解析成功率 + 字段覆盖率 + 新鲜度 |
 | ⭐ 收藏与已读 | 批量操作、多维度筛选、RSS 订阅出口 |
 | 🔐 单用户认证 | JWT httpOnly Cookie + 登录限流 + 账户锁定 |
+| 🔔 事件通知 | 关键词 / Thread / 来源健康三类规则，Webhook 投递（退避重试 + dead-letter） |
+| 📋 机会板 | 从条目或 Thread 建立跟进卡片，状态流转全程留审计 |
+| 🔑 机器令牌 | 可撤销的只读令牌，RSS / 外部客户端出口（替代长期明文令牌） |
 
 ---
 
@@ -279,7 +295,7 @@ score = 0.30·词法 + 0.25·实体 + 0.20·语义 + 0.15·时间 + 0.10·来源
 | `APP_ENV` | `development` | `development` / `production`；生产环境拒绝占位符敏感配置 |
 | `APP_HOST` / `APP_PORT` | `0.0.0.0` / `8000` | 后端绑定地址与端口（`backend/.env.example` 示例为 `18100`） |
 | `AUTH_USERNAME` | `admin` | 单用户模式下的 JWT 主体 / 显示名 |
-| `AUTH_PASSWORD` | `devhunter123` | 登录密码（明文比对），**务必修改** |
+| `AUTH_PASSWORD` | *(占位符)* | 登录密码（明文比对），**务必修改**；生产环境拒绝占位符值 |
 | `SECRET_KEY` | `change-me-in-production` | JWT 签名密钥，**务必修改**（`openssl rand -hex 32`） |
 | `DB_PATH` | `data/devhunter.db` | SQLite 路径（Docker 部署固定为 `/data/devhunter.db`） |
 | `CRAWLER_TIMEOUT` | `15.0` | 单次抓取请求超时（秒） |
@@ -287,26 +303,30 @@ score = 0.30·词法 + 0.25·实体 + 0.20·语义 + 0.15·时间 + 0.10·来源
 | `SCHEDULER_MAX_WORKERS` | `3` | 调度器并行 Worker 数 |
 | `LOG_LEVEL` / `LOG_FORMAT` | `INFO` / `json` | 日志级别与格式 |
 | `CORS_ORIGINS` | `http://localhost:5200,...` | 允许的前端来源，逗号分隔 |
+| `GITHUB_TOKEN` | *(空)* | GitHub 官方 API 连接器的可选 Token（只读即可，配额 60→5000/h） |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | *(空)* | Reddit 官方 OAuth 凭据（未配置时该类模板报可行动错误） |
+| `ALLOW_QUERY_TOKEN` | `false` | RSS 出口的 `?token=` 兼容模式（关闭后仅接受 Authorization Header） |
 
 ---
 
 ## 开发与测试
 
 ```bash
-# 后端测试（410+ 用例）
+# 后端测试（780+ 用例）
 cd backend
 pytest                                   # 完整套件
-pytest tests/test_crawler/               # 单模块
+pytest -m perf                           # 性能预算基准（大种子数据）
 pytest --cov=app --cov-report=term       # 带覆盖率
 python e2e_test.py                       # 独立 E2E（自包含临时 DB）
 
-# 前端
-npm run dev      # 开发服务器（:5200）
-npm run build    # 生产构建（tsc -b && vite build）
-npm run lint     # ESLint
+# 前端（51 个单测 + 6 条浏览器 E2E）
+npm test                                 # Vitest 单测（utils / 组件 / hooks）
+npm run lint                             # ESLint
+npx playwright test                      # 浏览器 E2E（自动起后端 + 前端，Chromium）
+npm run build                            # 生产构建
 ```
 
-每次推送都会触发完整 CI 门禁：后端全量测试 + 独立 E2E + 前端 ESLint/构建，全部通过才算绿。
+每次推送都会触发完整 CI 门禁（6 项）：后端全量测试、后端 E2E 冒烟、前端单测 + ESLint + 构建、Playwright 浏览器 E2E、文档一致性，全部通过才算绿。
 
 ## 安全说明
 

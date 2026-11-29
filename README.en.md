@@ -10,7 +10,7 @@ Configure a crawl task once and DevHunter watches 28+ platforms for you — Hack
 
 [![CI](https://github.com/Aswellle/devhunter/actions/workflows/ci.yml/badge.svg)](https://github.com/Aswellle/devhunter/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.11+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.135+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
@@ -61,7 +61,7 @@ It's not another scraping framework — it's a **complete, batteries-included sy
   <tr>
     <td width="50%" align="center">
       <img src=".github/assets/market.png" alt="Template marketplace" width="100%" /><br/>
-      <sub><b>🏪 Marketplace</b> · 25 presets, one click each</sub>
+      <sub><b>🏪 Marketplace</b> · 33 presets, one click each</sub>
     </td>
     <td width="50%" align="center">
       <br/><br/>
@@ -78,7 +78,7 @@ It's not another scraping framework — it's a **complete, batteries-included sy
 
 ### 📥 Multi-source crawling, configured once
 
-25 preset templates for one-click onboarding (Hacker News, GitHub Trending, V2EX, Juejin, sspai, Product Hunt, Reddit…), plus fully custom sites. 5-field cron scheduling, manual trigger, automatic retries, multiple fetch modes (HTML selector / JSON API / RSS), automatic pagination — crawling is no longer your problem.
+33 preset templates for one-click onboarding (Hacker News, GitHub Trending, V2EX, Juejin, sspai, Product Hunt, X timelines, GitHub / Reddit official APIs…), plus fully custom sites. 5-field cron scheduling, manual trigger, automatic retries, multiple fetch modes (HTML selector / JSON API / RSS / X timeline / GitHub & Reddit official APIs), automatic pagination — crawling is no longer your problem.
 
 ### 🧵 Cross-platform thread aggregation
 
@@ -159,7 +159,7 @@ flowchart LR
 
 **Data flow**: API routes → services → repositories → SQLite. The scheduler runs on its own thread with the **database as the single source of truth** (all schedules are restored from the DB on restart).
 
-**Crawl engine**: four parse modes (HTML / `json:` GET / `json-post:` POST / `rss:`), exponential-backoff retries (POST 5xx is never retried to avoid duplicate side effects), SSRF protection (private/loopback/metadata ranges blocked, fail-closed DNS, per-hop redirect re-validation) and response size caps.
+**Crawl engine**: seven parse modes (HTML / `json:` GET / `json-post:` POST / `rss:` / `x:` timeline / `github:` & `reddit:` official APIs), exponential-backoff retries (POST 5xx is never retried to avoid duplicate side effects), SSRF protection (private/loopback/metadata ranges blocked, fail-closed DNS, per-hop redirect re-validation) and response size caps.
 
 **Dedup**: three layers — source-native ID (per task) → URL hash (global) → content fingerprint (SHA256 of title+summary).
 
@@ -175,10 +175,10 @@ score = 0.30·lexical + 0.25·entity + 0.20·semantic + 0.15·temporal + 0.10·s
 
 ## Supported Sources
 
-**25 preset templates**, grouped by category; fully custom sources work too (paste any URL, auto-discover the structure).
+**33 preset templates**, grouped by category; fully custom sources work too (paste any URL, auto-discover the structure).
 
 <details>
-<summary><b>Expand all 25 preset templates</b></summary>
+<summary><b>Expand all 33 preset templates</b></summary>
 
 ### Dev trends
 
@@ -235,6 +235,19 @@ score = 0.30·lexical + 0.25·entity + 0.20·semantic + 0.15·temporal + 0.10·s
 | `reddit_ideas` | Reddit r/SomebodyMakeThis | JSON API | Users posting product requests |
 | `hackernews_ask` | Hacker News Ask HN | RSS | Ask HN |
 
+### Official API integrations
+
+| Template | Platform | Mode | Notes |
+|----------|----------|------|-------|
+| `x_world` | X (Twitter) | Timeline embed | Global popular accounts |
+| `x_chinese` | X (Twitter) | Timeline embed | Chinese tech / dev accounts |
+| `x_tech` | X (Twitter) | Timeline embed | Tech circle timelines |
+| `x_dev` | X (Twitter) | Timeline embed | Developer accounts |
+| `github_repo` | GitHub official API | `github:` | Repository activity (read-only) |
+| `github_releases` | GitHub official API | `github:` | Release publishing |
+| `github_issues` | GitHub official API | `github:` | Issues (PRs filtered out) |
+| `reddit_official` | Reddit official API | `reddit:` | Any subreddit (OAuth, credentials required) |
+
 </details>
 
 ---
@@ -255,11 +268,11 @@ score = 0.30·lexical + 0.25·entity + 0.20·semantic + 0.15·temporal + 0.10·s
 
 | Feature | Notes |
 |---------|-------|
-| 📥 Task management | CRUD with 25 one-click preset templates |
+| 📥 Task management | CRUD with 33 one-click preset templates + OPML import |
 | 🧙 3-step wizard | Automatic structure discovery, no CSS Selector needed |
 | 🏪 Template marketplace | Share & import, duplicate enablement blocked |
 | ⏰ Scheduling | 5-field cron (UTC) + manual trigger |
-| 🌐 Crawl engine | HTML / JSON API (GET & POST) / RSS, pagination and retries |
+| 🌐 Crawl engine | HTML / JSON API (GET & POST) / RSS / X timeline / GitHub & Reddit official APIs, pagination and retries |
 | 🔗 Thread aggregation V2 | 5-factor clustering + hotness momentum + lifecycle + storyline relations |
 | 🎯 Recommendations | Multi-factor scoring → diversification → explainable reasons + labeling assistant |
 | 🔍 Full-text search | SQLite FTS5 with LIKE fallback |
@@ -267,6 +280,9 @@ score = 0.30·lexical + 0.25·entity + 0.20·semantic + 0.15·temporal + 0.10·s
 | 🏥 Source health | Availability + parse success + field coverage + freshness |
 | ⭐ Star & read state | Batch ops, filters, RSS feed output |
 | 🔐 Single-user auth | JWT httpOnly cookie + rate limiting + lockout |
+| 🔔 Event notifications | Keyword / thread / source-health rules with webhook delivery (backoff retries + dead-letter) |
+| 📋 Opportunity board | Follow-up cards created from items or threads, full status audit trail |
+| 🔑 Machine tokens | Revocable read-only tokens for the RSS / external client outlet |
 
 ---
 
@@ -279,7 +295,7 @@ See [`backend/.env.example`](backend/.env.example) (local run) and [`.env.exampl
 | `APP_ENV` | `development` | `development` / `production`; production rejects placeholder secrets |
 | `APP_HOST` / `APP_PORT` | `0.0.0.0` / `8000` | Backend bind address and port |
 | `AUTH_USERNAME` | `admin` | JWT subject / display name |
-| `AUTH_PASSWORD` | `devhunter123` | Login password (plaintext compare), **change it** |
+| `AUTH_PASSWORD` | *(placeholder)* | Login password (plaintext compare), **change it**; production refuses placeholder values |
 | `SECRET_KEY` | `change-me-in-production` | JWT signing key, **change it** (`openssl rand -hex 32`) |
 | `DB_PATH` | `data/devhunter.db` | SQLite path (fixed to `/data/devhunter.db` in Docker) |
 | `CRAWLER_TIMEOUT` | `15.0` | Per-request timeout (seconds) |
@@ -293,12 +309,18 @@ See [`backend/.env.example`](backend/.env.example) (local run) and [`.env.exampl
 ## Development & Testing
 
 ```bash
-# Backend tests (410+ cases)
+# Backend tests (780+ cases)
 cd backend
 pytest                                   # full suite
-pytest tests/test_crawler/               # single module
+pytest -m perf                           # performance budget benchmarks
 pytest --cov=app --cov-report=term       # with coverage
 python e2e_test.py                       # standalone E2E (self-contained temp DB)
+
+# Frontend (51 unit tests + 6 browser E2E journeys)
+npm test                                 # Vitest (utils / components / hooks)
+npm run lint                             # ESLint
+npx playwright test                      # browser E2E (spins up backend + frontend)
+npm run build                            # production build
 
 # Frontend
 npm run dev      # dev server (:5200)
@@ -306,7 +328,7 @@ npm run build    # production build (tsc -b && vite build)
 npm run lint     # ESLint
 ```
 
-Every push runs the full CI gate: backend tests + standalone E2E + frontend lint/build — green only when all pass.
+Every push runs the full CI gate (6 checks): backend tests, backend E2E smoke, frontend unit tests + lint + build, Playwright browser E2E, docs consistency — green only when all pass.
 
 ## Security Notes
 
