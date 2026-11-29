@@ -7,7 +7,7 @@ import { clsx } from 'clsx'
 import { useQuery } from '@tanstack/react-query'
 import type { Thread, ThreadRelation, ThreadStats } from '../../types'
 import { formatDateTime, formatDistanceToNow } from '../../utils/time'
-import { isSafeExternalUrl } from '../../utils/url'
+import { SafeExternalLink } from '../ui/SafeExternalLink'
 import { queryKeys } from '../../api/queryKeys'
 import { threadsApi } from '../../api/threads'
 import { itemsApi } from '../../api/items'
@@ -443,10 +443,8 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                           )}
                         </div>
                         <h3 className="text-sm font-medium text-gray-900 leading-snug">
-                          <a
-                            href={isSafeExternalUrl(item.url) ? item.url : undefined}
-                            target={isSafeExternalUrl(item.url) ? '_blank' : undefined}
-                            rel="noopener noreferrer"
+                          <SafeExternalLink
+                            href={item.url}
                             className="hover:text-primary-600 transition-colors"
                             onClick={(e) => {
                               e.stopPropagation()
@@ -458,7 +456,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                           >
                             {item.title}
                             <ExternalLink className="h-3 w-3 inline ml-1 opacity-50" />
-                          </a>
+                          </SafeExternalLink>
                         </h3>
                         <ClampText text={item.summary} readMoreHref={item.url} className="text-xs text-gray-500 mt-1" />
                       </div>

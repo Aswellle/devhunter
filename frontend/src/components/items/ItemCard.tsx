@@ -10,7 +10,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { userPrefsApi } from '../../api/user_prefs'
 import { useDwellTracking } from '../../hooks/useDwellTracking'
 import { formatDateTime, formatDistanceToNow } from '../../utils/time'
-import { isSafeExternalUrl } from '../../utils/url'
+import { SafeExternalLink } from '../ui/SafeExternalLink'
 import { ClampText } from '../ui/ClampText'
 
 interface ItemCardProps {
@@ -105,11 +105,9 @@ export function ItemCard({
           </button>
         )}
         <div className="flex-1 min-w-0">
-          {/* 标题（爬取来源 URL 仅放行 http(s)，伪协议降级为不可导航的锚点） */}
-          <a
-            href={isSafeExternalUrl(item.url) ? item.url : undefined}
-            target={isSafeExternalUrl(item.url) ? '_blank' : undefined}
-            rel="noopener noreferrer"
+          {/* 标题（爬取来源 URL 仅放行 http(s)，伪协议降级为纯文本） */}
+          <SafeExternalLink
+            href={item.url}
             onClick={handleTitleClick}
             className={clsx(
               'flex items-center gap-1.5 text-sm font-medium hover:text-primary-600 transition-colors group',
@@ -129,7 +127,7 @@ export function ItemCard({
             <span className="sr-only">{item.is_read ? '已读' : '未读'}</span>
             <span className="line-clamp-2">{item.title}</span>
             <ExternalLink className="h-3 w-3 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
-          </a>
+          </SafeExternalLink>
 
           {/* 摘要 */}
           <ClampText text={item.summary} readMoreHref={item.url} className="mt-1 text-xs text-gray-500" />

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import { isSafeExternalUrl } from '../../utils/url'
+import { SafeExternalLink } from './SafeExternalLink'
 import { stripReadMoreSuffix } from '../../utils/text'
 
 interface ClampTextProps {
@@ -92,15 +93,13 @@ export function ClampText({ text, lines = 2, className, label = '摘要', readMo
             </button>
           )}
           {safeHref && (
-            <a
+            <SafeExternalLink
               href={safeHref}
-              target="_blank"
-              rel="noopener noreferrer"
               className="inline-flex items-center gap-0.5 text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline transition-colors"
             >
               查看全文
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
+            </SafeExternalLink>
           )}
         </div>
       )}

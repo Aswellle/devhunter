@@ -15,7 +15,7 @@ import {
   type StreamStatus,
 } from '../../hooks/useTaskEventStream'
 import { queryKeys } from '../../api/queryKeys'
-import { isSafeExternalUrl } from '../../utils/url'
+import { SafeExternalLink } from '../ui/SafeExternalLink'
 import { formatDuration, formatLogClock, formatLogTimestamp } from '../../utils/time'
 import { Spinner } from '../ui/Spinner'
 import { useModalA11y } from '../../hooks/useModalA11y'
@@ -235,15 +235,13 @@ function ItemsPreview({ items, total }: { items: { title: string; url: string; s
       <div className="divide-y divide-green-900/30">
         {items.map((item, i) => (
           <div key={i} className="px-3 py-2">
-            <a
-              href={isSafeExternalUrl(item.url) ? item.url : undefined}
-              target={isSafeExternalUrl(item.url) ? '_blank' : undefined}
-              rel="noopener noreferrer"
+            <SafeExternalLink
+              href={item.url}
               className="flex items-start gap-1 text-xs text-green-300 hover:text-green-200 group"
             >
               <span className="flex-1 line-clamp-2">{item.title}</span>
               <ExternalLink className="h-3 w-3 shrink-0 mt-0.5 opacity-0 group-hover:opacity-100" />
-            </a>
+            </SafeExternalLink>
             {item.summary && (
               <p className="text-[10px] text-gray-400 mt-0.5 line-clamp-1">{item.summary}</p>
             )}

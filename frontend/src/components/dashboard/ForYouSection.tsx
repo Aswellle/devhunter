@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { formatDistanceToNow } from '../../utils/time'
 import { RECOMMENDED_BADGE_SCORE } from '../../utils/scores'
 import { isSafeExternalUrl } from '../../utils/url'
+import { SafeExternalLink } from '../ui/SafeExternalLink'
 import { ReasonBadges } from '../recommend/ReasonBadges'
 import { ScorePill } from '../ui/ScorePill'
 import { Spinner } from '../ui/Spinner'
@@ -116,43 +117,31 @@ function ForYouItemCard({ item }: { item: RecommendedItem }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-1">
           <h3 className="text-sm font-medium text-gray-800 leading-snug line-clamp-2 group-hover:text-primary-600 transition-colors">
-            <a
+            <SafeExternalLink
               href={safeHref}
-              target={safeHref ? '_blank' : undefined}
-              rel="noopener noreferrer"
               className="hover:text-primary-600"
               onClick={recordClick}
             >
               {item.title}
-            </a>
+            </SafeExternalLink>
           </h3>
           {/* 快捷打开原文：常驻按钮（此前只有标题内嵌的悬停图标） */}
-          {safeHref ? (
-            <a
-              href={safeHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                e.stopPropagation()
-                recordClick()
-              }}
-              title="打开原文"
-              aria-label={`打开原文：${item.title}`}
-              className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 rounded-md text-gray-400
-                         hover:text-primary-600 hover:bg-primary-50 transition-colors
-                         focus-visible:ring-2 focus-visible:ring-primary-500 outline-none"
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="text-[11px] hidden sm:inline">打开</span>
-            </a>
-          ) : (
-            <span
-              className="shrink-0 p-1 text-gray-200 cursor-not-allowed"
-              title="该条目的链接不可访问（非 http/https）"
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          )}
+          <SafeExternalLink
+            href={safeHref}
+            unavailableHint="该条目的链接不可访问（非 http/https）"
+            title="打开原文"
+            aria-label={`打开原文：${item.title}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              recordClick()
+            }}
+            className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-1 rounded-md
+                        focus-visible:ring-2 focus-visible:ring-primary-500 outline-none
+                        ${safeHref ? 'text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors' : 'p-1 text-gray-200 cursor-not-allowed'}`}
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="text-[11px] hidden sm:inline">打开</span>
+          </SafeExternalLink>
           {/* 不感兴趣：永久排除该条目（负反馈） */}
           <button
             type="button"

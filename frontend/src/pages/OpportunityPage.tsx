@@ -18,7 +18,7 @@ import { queryKeys } from '../api/queryKeys'
 import { errorMessage } from '../api/client'
 import { Empty } from '../components/ui/Empty'
 import { Spinner } from '../components/ui/Spinner'
-import { isSafeExternalUrl } from '../utils/url'
+import { SafeExternalLink } from '../components/ui/SafeExternalLink'
 import type { Opportunity, OpportunityStatus, OpportunityType } from '../types'
 
 const STATUS_LABELS: Record<OpportunityStatus, string> = {
@@ -206,16 +206,15 @@ export function OpportunityPage() {
                               <ExternalLink className="h-3 w-3" />
                               原始证据
                             </a>
-                          ) : opp.evidence?.type === 'item' && isSafeExternalUrl(opp.evidence.url) ? (
-                            <a
+                          ) : opp.evidence?.type === 'item' ? (
+                            <SafeExternalLink
                               href={opp.evidence.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              unavailableHint="该证据链接不可访问（非 http/https）"
                               className="inline-flex items-center gap-1 text-blue-600 hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               原始证据
-                            </a>
+                            </SafeExternalLink>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-gray-400">
                               <ExternalLink className="h-3 w-3" />

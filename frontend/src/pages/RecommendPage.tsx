@@ -9,7 +9,7 @@ import { userPrefsApi } from '../api/user_prefs'
 import { queryKeys } from '../api/queryKeys'
 import { errorMessage } from '../api/client'
 import { formatDistanceToNow } from '../utils/time'
-import { isSafeExternalUrl } from '../utils/url'
+import { SafeExternalLink } from '../components/ui/SafeExternalLink'
 import { ThreadCard } from '../components/items/ThreadCard'
 import { ReasonBadges } from '../components/recommend/ReasonBadges'
 import { ClampText } from '../components/ui/ClampText'
@@ -193,10 +193,8 @@ function RecommendedItemCard({ item }: { item: RecommendedItem }) {
 
   return (
     <div className="card p-4 hover:shadow-md transition-shadow">
-      <a
-        href={isSafeExternalUrl(item.url) ? item.url : undefined}
-        target={isSafeExternalUrl(item.url) ? '_blank' : undefined}
-        rel="noopener noreferrer"
+      <SafeExternalLink
+        href={item.url}
         className="block text-sm font-medium text-gray-900 hover:text-primary-600 transition-colors leading-snug line-clamp-2"
         onClick={() => {
           userPrefsApi
@@ -205,7 +203,7 @@ function RecommendedItemCard({ item }: { item: RecommendedItem }) {
         }}
       >
         {item.title}
-      </a>
+      </SafeExternalLink>
       <ReasonBadges reasons={item.recommendation_reasons} max={3} />
       <ClampText text={item.summary} readMoreHref={item.url} className="text-xs text-gray-500 mt-1" />
       <div className="flex items-center gap-2 mt-2 flex-wrap">
