@@ -99,23 +99,33 @@ export function ItemsPage() {
   const mountedRef = useRef(false)
   useEffect(() => {
     const { setSearchParams, searchParams } = routerRef.current
-    const params = new URLSearchParams()
+    // 合并式重建：在当前 URL 之上覆写本 effect 管理的键，未管理的键
+    // （thread 等深链参数）自然保留。此前的"从空白重建 + 首挂载保留"
+    // 写法依赖 effect 只挂载一次——StrictMode（main.tsx 启用）会让
+    // effect 双挂载，mountedRef 的首挂载判定失效，thread 参数在第二次
+    // 挂载时被抹掉，深链高亮永不触发（E2E 实测暴露）。
+    const params = new URLSearchParams(searchParams)
     if (filters.search) params.set('search', filters.search)
+    else params.delete('search')
     if (filters.task_id) params.set('task_id', filters.task_id)
+    else params.delete('task_id')
     if (filters.starred !== undefined) params.set('starred', String(filters.starred))
+    else params.delete('starred')
     if (filters.is_read !== undefined) params.set('is_read', String(filters.is_read))
+    else params.delete('is_read')
     if (viewMode !== 'source') params.set('view', viewMode)
+    else params.delete('view')
     if (threadSort !== 'first_seen') params.set('sort', threadSort)
-    // 首次挂载时 URL 是源：保留深链接携带的 page 与 thread。thread 是
-    // 机会板证据回溯的深链参数——ThreadCard 挂载晚于本 effect（Thread
-    // 列表查询在途），重建参数时丢掉它会让深链高亮永不触发；此后的
-    // 筛选/视图/排序变化按既定语义归 1（分页本身由 updatePage 独立维护）
+    else params.delete('sort')
+    // page 归属 updatePage；筛选/视图/排序变化时按既定语义归 1。
+    // 首挂载保留深链携带的 page（StrictMode 双挂载会退化为归 1，
+    // 仅 dev 差异，生产单挂载语义不变）
     if (!mountedRef.current) {
       mountedRef.current = true
       const deepLinkedPage = searchParams.get('page')
       if (deepLinkedPage && deepLinkedPage !== '1') params.set('page', deepLinkedPage)
-      const deepLinkedThread = searchParams.get('thread')
-      if (deepLinkedThread) params.set('thread', deepLinkedThread)
+    } else {
+      params.delete('page')
     }
     setSearchParams(params, { replace: true })
   }, [filters, viewMode, threadSort])
