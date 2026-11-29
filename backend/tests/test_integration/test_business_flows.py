@@ -226,10 +226,11 @@ class TestCrawlToRecommendationFlow:
         ids_after = {r["id"] for r in rec_items_after}
         assert target["id"] not in ids_after, "负反馈必须把条目移出推荐"
 
-        # 撤销（物理删除）→ 恢复推荐
+        # 撤销（物理删除）→ 恢复推荐。按 target_value 精确定位自己的行：
+        # 共享库里可能已有其它测试的反馈行，列表排序不保证 ours 在首位
         fb_list = client.get("/api/user-prefs/feedback", headers=_auth()).json()
-        assert fb_list, "负反馈列表必须可见"
-        revoke = client.delete(f"/api/user-prefs/feedback/{fb_list[0]['id']}",
+        ours = next(f for f in fb_list if f["target_value"] == target["id"])
+        revoke = client.delete(f"/api/user-prefs/feedback/{ours['id']}",
                                headers=_auth())
         assert revoke.status_code in (200, 204)
         recs_restored = client.get("/api/user-prefs/recommendations",
