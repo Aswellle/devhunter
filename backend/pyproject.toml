@@ -37,3 +37,6 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = [
+  "perf: 性能预算基准（数据量大、耗时数秒~数十秒；预算只拦数量级退化）",
+]
