@@ -4,6 +4,7 @@
 #   backend-tests     pytest 全量单测/集成/API 测试（417+，含覆盖率报告）
 #   backend-e2e       独立 E2E 冒烟（TestClient 全流程：Auth/Task/Items/Executions/错误处理）
 #   frontend-quality  Vitest/RTL 单测 + ESLint + TypeScript 编译 + Vite 生产构建
+#   frontend-e2e      Playwright 浏览器 E2E（真实 backend + vite dev，六条旅程）
 #   gate              汇总：以上任一失败则本推送不合格（可设为分支保护必过项）
 name: CI
 
@@ -114,9 +115,50 @@ jobs:
       - name: Production build
         run: npm run build
 
+  frontend-e2e:
+    name: Frontend E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend deps
+        run: pip install -r backend/requirements.txt
+
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      # Playwright 自带 webServer 编排（uvicorn + vite dev），无需手工起服务
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install chromium --with-deps
+
+      - name: Browser E2E
+        working-directory: frontend
+        run: npx playwright test
+
+      - name: Upload trace on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 5
+
   gate:
     name: CI Gate
-    needs: [backend-tests, backend-e2e, frontend-quality, docs-check]
+    needs: [backend-tests, backend-e2e, frontend-quality, frontend-e2e, docs-check]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -129,7 +171,7 @@ jobs:
           echo "docs          = ${{ needs.docs-check.result }}"
           if [ "${{ needs.backend-tests.result }}" != "success" ] \
              || [ "${{ needs.backend-e2e.result }}" != "success" ] \
-             || [ "${{ needs.frontend-quality.result }}" != "success" ]              || [ "${{ needs.docs-check.result }}" != "success" ]; then
+             || [ "${{ needs.frontend-quality.result }}" != "success" ]              || [ "${{ needs.frontend-e2e.result }}" != "success" ]              || [ "${{ needs.docs-check.result }}" != "success" ]; then
             echo "::error::CI gate failed"
             exit 1
           fi
