@@ -17,7 +17,7 @@ router = APIRouter(tags=["executions"])
             response_model=PaginatedResponse[ExecutionResponse])
 def list_executions(
     task_id: str,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     per_page: int = Query(50, ge=1, le=100),
     _: str = Depends(require_auth),
 ):

@@ -123,7 +123,7 @@ def aggregate_items(
 @router.get("", response_model=PaginatedResponse)
 def list_threads(
     task_id: str | None = Query(None),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     per_page: int = Query(20, ge=1, le=100),
     sort: str = Query("first_seen", pattern="^(first_seen|hotness)$"),
     min_items: int = Query(1, ge=1, le=100, description="最小报道数（2 = 只看多来源热点）"),

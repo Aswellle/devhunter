@@ -70,7 +70,7 @@ def create_task(body: TaskCreate, _: str = Depends(require_auth)):
 @router.get("", response_model=PaginatedResponse[TaskListItem])
 def list_tasks(
     status_filter: Literal["active", "paused", "error"] | None = Query(None, alias="status"),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     per_page: int = Query(20, ge=1, le=100),
     _: str = Depends(require_auth),
 ):

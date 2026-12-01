@@ -43,7 +43,7 @@ def list_items(
         str | None,
         Query(max_length=64, description="收藏文件夹 id；'none' 表示未分类"),
     ] = None,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=100_000),
     per_page: int = Query(20, ge=1, le=100),
     _: str = Depends(require_auth),
 ):

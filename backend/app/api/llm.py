@@ -59,7 +59,7 @@ def list_models(body: LLMConfigUpdate, _: str = Depends(require_auth)):
 @router.get("/receipts", response_model=LLMReceiptsResponse)
 def list_receipts(
     limit: int = Query(10, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=1_000_000),
     cursor: str | None = Query(None, description="上一页返回的 next_cursor（keyset 分页，优先于 offset）"),
     _: str = Depends(require_auth),
 ):
