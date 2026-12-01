@@ -37,6 +37,12 @@ async def stream_task_events(
     if not task:
         raise TaskNotFoundError(f"Task {task_id} not found")
 
+    # 订阅前先取一次水位：无游标的新连接也能补发"订阅前最后一刻 → 订阅后
+    # 水位"之间发布的事件，否则这段事件既不补发（无 Last-Event-ID）也会被
+    # 实时通道按水位线跳过。
+    pre_subscribe_seq = await loop.run_in_executor(
+        None, execution_event_repo.max_seq,
+    )
     q = event_bus.subscribe(task_id)
 
     # E1: 获取 Last-Event-ID，用于断线补发。
@@ -46,7 +52,8 @@ async def stream_task_events(
     after_id: str | None = None
     if last_event_id:
         stripped = last_event_id.strip()
-        if stripped.isdigit():
+        # isdigit() 接受 Unicode 数字（²/٣…），int() 会抛 ValueError
+        if stripped.isascii() and stripped.isdigit():
             after_seq = int(stripped)
         else:
             after_id = stripped
@@ -55,47 +62,67 @@ async def stream_task_events(
         max_ticks = int(_MAX_STREAM_MINUTES * 60 / _HEARTBEAT_INTERVAL)
         ticks = 0
 
-        # 水位线：订阅发生在生成器启动之前，补发查询执行期间发布的事件
-        # 会同时进入实时队列和补发结果——先固定 DB 当前最高 seq，补发只补
-        # (cursor, watermark]，实时只放行 seq > watermark，两侧不再重叠。
-        watermark = await loop.run_in_executor(None, execution_event_repo.max_seq)
-        last_sent_seq = watermark
-
-        # E1: 如果有 Last-Event-ID，先从 DB 补发断线期间的事件。
-        # 按任务维度补发（list_by_task_after）：事件持久化历史上
-        # execution_id 落的是 task_id，按执行维度查询永远为空；
-        # 重连客户端要的是"该任务我错过的一切"，跨执行补发正合语义
-        if last_event_id:
-            try:
-                missed_events = await loop.run_in_executor(
-                    None,
-                    lambda: execution_event_repo.list_by_task_after(
-                        task_id, after_id=after_id, after_seq=after_seq,
-                        up_to_seq=watermark,
-                    ),
-                )
-                for evt in missed_events:
-                    payload = {
-                        "id":        evt.get("id", ""),
-                        "seq":       evt.get("seq"),
-                        "type":      evt.get("event_type", ""),
-                        "message":   evt.get("message", ""),
-                        "data":      evt.get("data", {}),
-                        "timestamp": evt.get("created_at", ""),
-                    }
-                    yield _sse(payload, event_seq=evt.get("seq"))
-                    if evt.get("seq") is not None:
-                        last_sent_seq = max(last_sent_seq, evt["seq"])
-                    # 不因补发流里出现终态事件而提前结束：
-                    # 游标可能落后于上一次执行，其后还有新一轮的事件
-            except Exception:
-                pass  # 补发失败不影响实时流
-
-        yield _sse({"id": "connected", "type": "connected", "task_id": task_id,
-                    "task_name": task.get("name", ""),
-                    "message": "已连接，等待任务执行..."})
-
         try:
+            # 水位线：订阅发生在生成器启动之前，补发查询执行期间发布的事件
+            # 会同时进入实时队列和补发结果——先固定 DB 当前最高 seq，补发只补
+            # (cursor, watermark]，实时只放行 seq > watermark，两侧不再重叠。
+            watermark = await loop.run_in_executor(
+                None, execution_event_repo.max_seq,
+            )
+            last_sent_seq = watermark
+
+            # E1: 有 Last-Event-ID 时补发断线期间的事件；无游标时补发订阅
+            # 前一刻到水位之间的事件（新连接不丢开局）。按任务维度补发
+            # （list_by_task_after）：持久化历史上 execution_id 落的是
+            # task_id，按执行维度查询永远为空。
+            replay_seq = after_seq if last_event_id else pre_subscribe_seq
+            replay_id = after_id if last_event_id else None
+            if last_event_id or replay_seq is not None:
+                pages = 0
+                while True:
+                    try:
+                        missed_events = await loop.run_in_executor(
+                            None,
+                            lambda: execution_event_repo.list_by_task_after(
+                                task_id, after_id=replay_id,
+                                after_seq=replay_seq,
+                                up_to_seq=watermark,
+                            ),
+                        )
+                    except Exception:
+                        break  # 补发失败不影响实时流
+                    for evt in missed_events:
+                        payload = {
+                            "id":        evt.get("id", ""),
+                            "seq":       evt.get("seq"),
+                            "type":      evt.get("event_type", ""),
+                            "message":   evt.get("message", ""),
+                            "data":      evt.get("data", {}),
+                            "timestamp": evt.get("created_at", ""),
+                        }
+                        yield _sse(payload, event_seq=evt.get("seq"))
+                    if len(missed_events) < 500:
+                        break
+                    pages += 1
+                    last_seq = missed_events[-1].get("seq")
+                    if last_seq is None:
+                        break
+                    if pages >= 10:
+                        # 一次连接最多补发 5000 条；其余交给客户端带着
+                        # next_cursor 重连继续翻，不能无声截断
+                        yield _sse({
+                            "id": "replay_truncated",
+                            "type": "replay_truncated",
+                            "message": "历史事件过多，仅补发最近部分",
+                            "next_cursor": str(last_seq),
+                        })
+                        break
+                    replay_seq, replay_id = last_seq, None
+
+            yield _sse({"id": "connected", "type": "connected", "task_id": task_id,
+                        "task_name": task.get("name", ""),
+                        "message": "已连接，等待任务执行..."})
+
             while ticks < max_ticks:
                 ticks += 1
                 try:
