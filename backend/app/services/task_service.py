@@ -43,16 +43,18 @@ class TaskService:
 
         task = task_repo.insert(data)
 
-        # 注册调度 Job
-        try:
-            scheduler_manager.add_job(task["id"], task["cron_expression"])
-        except Exception as e:
-            logger.error("Failed to add scheduler job for task %s: %s", task["id"], e)
-            # 不再只依赖服务重启恢复：立即对账重试，仍失败进入对账报告
+        # 注册调度 Job：草稿（paused）不进入调度——"注册即视为会抓取"
+        # 的假设不成立，草稿注册后每次触发都在白跑并产生 SSE/日志噪声
+        if task.get("status") == "active":
             try:
-                scheduler_manager.reconcile()
-            except Exception as reconcile_err:
-                logger.error("Scheduler reconcile after add failure: %s", reconcile_err)
+                scheduler_manager.add_job(task["id"], task["cron_expression"])
+            except Exception as e:
+                logger.error("Failed to add scheduler job for task %s: %s", task["id"], e)
+                # 不再只依赖服务重启恢复：立即对账重试，仍失败进入对账报告
+                try:
+                    scheduler_manager.reconcile()
+                except Exception as reconcile_err:
+                    logger.error("Scheduler reconcile after add failure: %s", reconcile_err)
 
         return task
 
@@ -99,7 +101,10 @@ class TaskService:
                 scheduler_manager.reschedule_job(task_id, cron)
                 scheduler_manager.resume_job(task_id)
             elif new_cron and new_cron != existing["cron_expression"]:
-                scheduler_manager.reschedule_job(task_id, new_cron)
+                # 只对 active 任务重排；对 paused 任务 reschedule 会把
+                # Job 恢复成运行态，而任务行仍是 paused，状态永久分叉
+                if updated.get("status") == "active":
+                    scheduler_manager.reschedule_job(task_id, new_cron)
         except Exception as e:
             logger.error("Scheduler sync failed for task %s: %s", task_id, e)
             # 同步失败可重试：立即对账一次；仍失败则留在对账报告（可观测）
