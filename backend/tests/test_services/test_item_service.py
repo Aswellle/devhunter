@@ -193,3 +193,30 @@ class TestBatchDeleteAtomicity:
         _, ids, _ = self._threads_for(2)
         assert item_service.batch_delete(ids) == 2
         assert item_service.batch_delete(ids) == 0
+
+    def test_batch_delete_purges_labels_and_negative_feedback(self):
+        """relevance_labels / user_negative_feedback 没有外键，删除条目必须显式清理。"""
+        _, ids, _ = self._threads_for(1)
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO relevance_labels (id, item_id, label, sampled_score) "
+                "VALUES (?, ?, 1, 0.5)",
+                (str(uuid.uuid4()), ids[0]),
+            )
+            conn.execute(
+                "INSERT INTO user_negative_feedback (id, feedback_type, target_value) "
+                "VALUES (?, 'not_interested', ?)",
+                (str(uuid.uuid4()), ids[0]),
+            )
+
+        item_service.batch_delete([ids[0]])
+
+        with get_db() as conn:
+            labels = conn.execute(
+                "SELECT COUNT(*) FROM relevance_labels WHERE item_id = ?", (ids[0],)
+            ).fetchone()[0]
+            feedback = conn.execute(
+                "SELECT COUNT(*) FROM user_negative_feedback WHERE target_value = ?",
+                (ids[0],),
+            ).fetchone()[0]
+        assert labels == 0 and feedback == 0

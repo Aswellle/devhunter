@@ -494,14 +494,31 @@ class ItemRepository:
             )
         return cursor.rowcount
 
+    @staticmethod
+    def _delete_item_children(conn: sqlite3.Connection, ids: list[str]) -> None:
+        """清理没有外键的子表：标注与负反馈在条目删除后不得继续引用幽灵 id。"""
+        if not ids:
+            return
+        ph = ",".join("?" for _ in ids)
+        conn.execute(f"DELETE FROM relevance_labels WHERE item_id IN ({ph})", ids)
+        conn.execute(
+            f"DELETE FROM user_negative_feedback WHERE target_value IN ({ph})", ids,
+        )
+
     def delete(self, item_id: str, conn: sqlite3.Connection | None = None) -> bool:
         """删除单条目，返回是否删除成功；传入 conn 时加入调用方事务"""
         if conn is not None:
             cursor = conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
-            return cursor.rowcount > 0
+            deleted = cursor.rowcount > 0
+            if deleted:
+                self._delete_item_children(conn, [item_id])
+            return deleted
         with get_db() as conn:
             cursor = conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
-        return cursor.rowcount > 0
+            deleted = cursor.rowcount > 0
+            if deleted:
+                self._delete_item_children(conn, [item_id])
+        return deleted
 
     def batch_delete(self, ids: list[str], conn: sqlite3.Connection | None = None) -> int:
         """批量删除，返回删除行数；传入 conn 时加入调用方事务"""
@@ -513,12 +530,14 @@ class ItemRepository:
                 f"DELETE FROM items WHERE id IN ({placeholders})",
                 ids,
             )
+            self._delete_item_children(conn, ids)
             return cursor.rowcount
         with get_db() as conn:
             cursor = conn.execute(
                 f"DELETE FROM items WHERE id IN ({placeholders})",
                 ids,
             )
+            self._delete_item_children(conn, ids)
         return cursor.rowcount
 
 
