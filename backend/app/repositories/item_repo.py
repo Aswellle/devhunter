@@ -398,6 +398,26 @@ class ItemRepository:
             ).fetchone()
         return _row_to_dict(row) if row else None
 
+    def get_many(self, item_ids: list[str]) -> dict[str, dict]:
+        """批量读取条目（列表页证据附加用），一次 IN 查询按 id 返回。"""
+        result: dict[str, dict] = {}
+        ids = list(dict.fromkeys(item_ids))
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            ph = ",".join("?" for _ in chunk)
+            with get_db() as conn:
+                rows = conn.execute(
+                    "SELECT i.*, t.name AS task_name, sf.name AS star_folder_name "
+                    "FROM items i "
+                    "LEFT JOIN tasks t ON i.task_id = t.id "
+                    "LEFT JOIN star_folders sf ON sf.id = i.star_folder_id "
+                    f"WHERE i.id IN ({ph})",
+                    chunk,
+                ).fetchall()
+            for row in rows:
+                result[row["id"]] = _row_to_dict(row)
+        return result
+
     def patch(self, item_id: str, data: dict) -> dict | None:
         """更新 is_read / is_starred，返回更新后记录"""
         allowed = {"is_read", "is_starred"}

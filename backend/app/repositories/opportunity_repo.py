@@ -104,6 +104,7 @@ class OpportunityRepository:
         from_value: str | None = None,
         to_value: str | None = None,
         note: str | None = None,
+        conn=None,
     ) -> dict[str, Any] | None:
         current = self.get(opp_id)
         if not current:
@@ -139,19 +140,26 @@ class OpportunityRepository:
             fields.append("updated_at = ?")
             params.append(_now_iso())
             params.append(opp_id)
-        with get_db() as conn:
+
+        def _write(active_conn) -> None:
             if fields:
-                conn.execute(
+                active_conn.execute(
                     f"UPDATE opportunities SET {', '.join(fields)} WHERE id = ?", params
                 )
             if event_type:
-                conn.execute(
+                active_conn.execute(
                     """INSERT INTO opportunity_events
                        (id, opportunity_id, event_type, from_value, to_value, note, created_at)
                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
                     (str(uuid.uuid4()), opp_id, event_type, from_value, to_value,
                      note, _now_iso()),
                 )
+
+        if conn is not None:
+            _write(conn)
+        else:
+            with get_db() as own_conn:
+                _write(own_conn)
         return self.get(opp_id)
 
     def get_events(self, opp_id: str) -> list[dict[str, Any]]:

@@ -116,6 +116,21 @@ class ThreadRepository:
             ).fetchone()
         return _row_to_dict(row) if row else None
 
+    def get_many(self, thread_ids: list[str]) -> dict[str, dict]:
+        """批量读取 Thread（列表页证据附加用）。"""
+        result: dict[str, dict] = {}
+        ids = list(dict.fromkeys(thread_ids))
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            ph = ",".join("?" for _ in chunk)
+            with get_db() as conn:
+                rows = conn.execute(
+                    f"SELECT * FROM threads WHERE id IN ({ph})", chunk,
+                ).fetchall()
+            for row in rows:
+                result[row["id"]] = _row_to_dict(row)
+        return result
+
     def list_all(
         self,
         task_id: str | None = None,
