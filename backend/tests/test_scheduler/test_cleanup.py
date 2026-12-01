@@ -106,3 +106,65 @@ class TestEventRetentionWindow:
             }
         assert old_event not in ids, "超龄事件必须被滚动清理"
         assert fresh_event in ids, "保留窗口内的事件必须保留"
+
+
+class TestThreadReconciliation:
+    def test_dangling_mirror_does_not_block_reclamation(self):
+        """成员已消失但 items.thread_id 仍指向该 Thread 时，回收不得因外键失败。"""
+        from app.repositories.thread_repo import thread_repo
+
+        task_id = _seed_task()
+        item_id = _seed_item(task_id)
+        thread_id = thread_repo.create("悬空镜像", item_id, "p")
+        # 只摘成员，保留 items.thread_id 镜像（历史崩溃留下的中间态）
+        with get_db() as conn:
+            conn.execute(
+                "DELETE FROM thread_items WHERE thread_id = ?", (thread_id,)
+            )
+
+        cleanup_old_data()
+
+        with get_db() as conn:
+            assert conn.execute(
+                "SELECT 1 FROM threads WHERE id = ?", (thread_id,)
+            ).fetchone() is None
+            assert conn.execute(
+                "SELECT thread_id FROM items WHERE id = ?", (item_id,)
+            ).fetchone()[0] is None
+
+    def test_expired_task_items_recompute_thread_and_purge_labels(self):
+        """删除过期任务条目后，Thread 统计与标注/屏蔽数据必须同步。"""
+        from app.repositories.thread_repo import thread_repo
+
+        gone_task = _seed_task(deleted_days_ago=40)
+        alive_task = _seed_task()
+        gone_item = _seed_item(gone_task)
+        alive_item = _seed_item(alive_task)
+        thread_id = thread_repo.create("共同事件", gone_item, "来源甲")
+        thread_repo.add_item(thread_id, alive_item, 1.0, "共同事件", "来源乙")
+
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO relevance_labels (id, item_id, label, sampled_score) "
+                "VALUES (?, ?, 1, 0.5)",
+                (str(uuid.uuid4()), gone_item),
+            )
+            conn.execute(
+                "INSERT INTO user_negative_feedback (id, feedback_type, target_value) "
+                "VALUES (?, 'not_interested', ?)",
+                (str(uuid.uuid4()), gone_item),
+            )
+
+        cleanup_old_data()
+
+        thread = thread_repo.get(thread_id)
+        assert thread is not None
+        assert thread["item_count"] == 1
+        with get_db() as conn:
+            assert conn.execute(
+                "SELECT COUNT(*) FROM relevance_labels WHERE item_id = ?", (gone_item,)
+            ).fetchone()[0] == 0
+            assert conn.execute(
+                "SELECT COUNT(*) FROM user_negative_feedback WHERE target_value = ?",
+                (gone_item,),
+            ).fetchone()[0] == 0
