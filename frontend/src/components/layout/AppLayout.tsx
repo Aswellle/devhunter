@@ -81,7 +81,7 @@ function SidebarContent() {
       <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto" aria-label="主导航">
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 select-none">
+            <p className="px-3 mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 select-none">
               {group.label}
             </p>
             <div className="space-y-1">

@@ -237,7 +237,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
         )}
         <span className="text-xs text-gray-500">{sourceNote}</span>
         {configured && (
-          <span className="text-xs text-gray-400 ml-auto">
+          <span className="text-xs text-gray-500 ml-auto">
             今日已用 {formatTokens(usage.used_today)} / {formatTokens(usage.budget)} tokens
             {usage.remaining === 0 && <span className="text-warning">，预算已用完，次日自动恢复</span>}
           </span>
@@ -317,7 +317,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
               type="button"
               onClick={() => setShowKey((v) => !v)}
               aria-label={showKey ? '隐藏密钥' : '显示密钥'}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-600"
             >
               {showKey
                 ? <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -402,7 +402,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
             onChange={(e) => { setBudget(e.target.value); markDirty('budget') }}
             className="input font-mono"
           />
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             当日（UTC）累计消耗超过该值即暂停调用，次日自动恢复。
           </p>
         </div>
@@ -454,7 +454,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
         )}
       </div>
 
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-gray-500">
         密钥保存在本机数据库，仅服务端调用使用。保存后立即生效，无需重启。
       </p>
 
@@ -492,7 +492,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
                   onRefresh={() => receiptsQuery.refetch()}
                 />
                 {receipts.length === 0 ? (
-                  <p className="text-xs text-gray-400">还没有调用记录。接入后生成热点综述时会记录在这里。</p>
+                  <p className="text-xs text-gray-500">还没有调用记录。接入后生成热点综述时会记录在这里。</p>
                 ) : (
                   <div className="divide-y divide-gray-100">
                     {receipts.map((r) => <ReceiptRow key={r.id} receipt={r} />)}
@@ -516,7 +516,7 @@ function LLMSetupForm({ status }: { status: LLMConfigStatus }) {
                         {receiptsQuery.isFetchingNextPage ? '加载中…' : '加载更多'}
                       </button>
                     ) : (
-                      <span className="text-gray-400">已全部加载</span>
+                      <span className="text-gray-500">已全部加载</span>
                     )}
                   </div>
                 </div>
@@ -586,18 +586,18 @@ function ReceiptRow({ receipt: r }: { receipt: LLMReceipt }) {
       ) : r.status === 'failed' ? (
         <XCircle className="h-3.5 w-3.5 mt-0.5 text-danger shrink-0" aria-hidden="true" />
       ) : (
-        <Clock className="h-3.5 w-3.5 mt-0.5 text-gray-400 shrink-0" aria-hidden="true" />
+        <Clock className="h-3.5 w-3.5 mt-0.5 text-gray-500 shrink-0" aria-hidden="true" />
       )}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 text-xs">
           <span className="font-medium text-gray-700">{purposeLabel(r.purpose)}</span>
-          <span className="text-gray-400 truncate" title={r.model}>{r.model}</span>
+          <span className="text-gray-500 truncate" title={r.model}>{r.model}</span>
         </div>
         {r.status === 'failed' && r.error && (
           <div className="text-xs text-danger truncate mt-0.5" title={r.error}>{r.error}</div>
         )}
       </div>
-      <div className="text-xs text-gray-400 shrink-0 text-right">
+      <div className="text-xs text-gray-500 shrink-0 text-right">
         {r.status === 'done' && `${formatTokens(tokens)} tok`}
         {r.status === 'done' && r.duration_ms != null && ` · ${r.duration_ms}ms`}
         <div>{formatDistanceToNow(r.created_at)}</div>

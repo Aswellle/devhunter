@@ -38,7 +38,7 @@
     /* Text */
     --text-primary:     #1A1A1A;
     --text-secondary:   #6B7280;
-    --text-muted:       #9CA3AF;
+    --text-muted:       #6B7280;
 
     /* Sidebar text (high contrast on dark bg) */
     --sidebar-text:       #D1D5DB;
@@ -53,11 +53,11 @@
     --accent-light:     #EFF6FF;
 
     /* Semantic */
-    --success:          #16A34A;
+    --success:          #15803D;
     --success-light:    #F0FDF4;
-    --warning:          #D97706;
+    --warning:          #B45309;
     --warning-light:    #FFFBEB;
-    --danger:           #DC2626;
+    --danger:           #B91C1C;
     --danger-light:     #FEF2F2;
 
     /* Focus */
@@ -148,7 +148,7 @@
   .btn-primary,
   .btn-ghost,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-all;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors;
     padding: 0.375rem 0.75rem;
     line-height: 1.25rem;
     border: 1px solid transparent;

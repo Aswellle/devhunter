@@ -77,7 +77,7 @@ export function ClampText({ text, lines = 2, className, label = '摘要', readMo
               type="button"
               onClick={() => setExpanded(e => !e)}
               aria-expanded={expanded}
-              className="inline-flex items-center gap-0.5 text-xs text-gray-400 hover:text-primary-600 transition-colors"
+              className="inline-flex items-center gap-0.5 text-xs text-gray-500 hover:text-primary-600 transition-colors"
             >
               {expanded ? (
                 <>

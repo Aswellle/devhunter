@@ -133,7 +133,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="p-2 rounded-lg text-gray-500 hover:text-gray-600 hover:bg-gray-100 transition-colors"
             aria-label="关闭"
           >
             <X className="h-5 w-5" />
@@ -170,7 +170,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
                   'px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1',
                   newTopic.trim()
                     ? 'bg-primary-600 text-white hover:bg-primary-700'
-                    : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-gray-100 text-gray-500 cursor-not-allowed'
                 )}
               >
                 <Plus className="h-4 w-4" />
@@ -183,7 +183,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
           {topics.length > 0 && (
             <div className="mb-5">
               <h3 className="text-xs font-medium text-gray-600 mb-2">
-                我的话题 <span className="font-normal text-gray-400">· 权重参与兴趣匹配占比</span>
+                我的话题 <span className="font-normal text-gray-500">· 权重参与兴趣匹配占比</span>
               </h3>
               <div className="space-y-1.5">
                 {topics.map((topic: UserTopic) => {
@@ -242,14 +242,14 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
 
           {/* 推荐话题 */}
           {recLoading ? (
-            <div className="py-4 text-center text-sm text-gray-400">加载推荐中...</div>
+            <div className="py-4 text-center text-sm text-gray-500">加载推荐中...</div>
           ) : recommendedTopics.length > 0 ? (
             <div>
               <div className="flex items-center gap-1 mb-1">
                 <ThumbsUp className="h-3.5 w-3.5 text-primary-500" />
                 <h3 className="text-xs font-medium text-gray-600">根据你的阅读历史推荐</h3>
               </div>
-              <p className="text-[11px] text-gray-400 mb-2">
+              <p className="text-[11px] text-gray-500 mb-2">
                 从你常读来源的高频标题词与阅读关键词中提取，点选即添加
               </p>
               <div className="flex flex-wrap gap-2">
@@ -263,7 +263,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
                       className={clsx(
                         'inline-flex flex-col items-start gap-0.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left',
                         isAdded
-                          ? 'bg-gray-100 text-gray-400 cursor-default'
+                          ? 'bg-gray-100 text-gray-500 cursor-default'
                           : 'bg-gray-50 text-gray-700 hover:bg-primary-50 hover:text-primary-700'
                       )}
                       title={`推荐指数 ${Math.round(rec.score * 100)}%${rec.reason ? ` · ${rec.reason}` : ''}`}
@@ -274,7 +274,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
                         {isAdded && <span className="text-[10px]">已添加</span>}
                       </span>
                       {/* 来源说明：用户能看懂这条推荐从哪来 */}
-                      <span className="text-[10px] font-normal text-gray-400">
+                      <span className="text-[10px] font-normal text-gray-500">
                         {rec.reason || '来自你的阅读历史'}
                       </span>
                     </button>
@@ -284,7 +284,7 @@ export function PreferenceModal({ isOpen, onClose }: PreferenceModalProps) {
             </div>
           ) : (
             <div className="py-4 text-center">
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-gray-500">
                 暂无推荐话题，浏览更多内容后我们会为你推荐
               </p>
             </div>

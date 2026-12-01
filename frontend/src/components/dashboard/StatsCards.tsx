@@ -15,11 +15,11 @@ interface StatCardProps {
 function StatCard({ label, value, icon, sub, colorClass = 'text-gray-900' }: StatCardProps) {
   return (
     <div className="card px-4 py-3 flex items-center gap-3">
-      <span className="text-gray-400">{icon}</span>
+      <span className="text-gray-500">{icon}</span>
       <div className="min-w-0">
         <p className="text-xs text-gray-500 leading-tight">{label}</p>
         <p className={`text-xl font-bold leading-tight ${colorClass}`}>{value}</p>
-        {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+        {sub && <p className="text-xs text-gray-500 mt-0.5">{sub}</p>}
       </div>
     </div>
   )
@@ -64,7 +64,7 @@ export function StatsCards() {
       : 'N/A'
 
   const successColor =
-    data.success_rate_7d == null ? 'text-gray-400' :
+    data.success_rate_7d == null ? 'text-gray-500' :
     data.success_rate_7d >= 0.9 ? 'text-green-600' :
     data.success_rate_7d >= 0.7 ? 'text-yellow-600' : 'text-red-500'
 

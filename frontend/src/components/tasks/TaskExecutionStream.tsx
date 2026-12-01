@@ -47,7 +47,7 @@ const STEP_LABEL_CLASS: Record<StepStatus, string> = {
   pending: 'text-gray-300',
   active:  'text-blue-300 font-semibold',
   done:    'text-green-400',
-  skipped: 'text-gray-400',
+  skipped: 'text-gray-500',
   error:   'text-red-400',
 }
 
@@ -63,16 +63,16 @@ const LOG_COLOR: Record<string, string> = {
   parse_error:     'text-red-400',
   filter_start:    'text-yellow-400',
   filter_done:     'text-yellow-300',
-  filter_skip:     'text-gray-400',
+  filter_skip:     'text-gray-500',
   dedup_start:     'text-indigo-400',
   dedup_done:      'text-indigo-300',
   save_start:      'text-green-400',
   save_done:       'text-green-300',
-  save_skip:       'text-gray-400',
+  save_skip:       'text-gray-500',
   success:         'text-green-300 font-semibold',
   failure:         'text-red-400 font-semibold',
   warning:         'text-yellow-400 font-semibold',
-  items_preview:   'text-gray-400 text-xs',
+  items_preview:   'text-gray-500 text-xs',
   diagnostic:      'text-orange-400',
 }
 const LOG_ICON: Record<string, string> = {
@@ -100,7 +100,7 @@ function StatusBadge({ status }: { status: StreamStatus }) {
       </span>
     )
   if (status === 'done')
-    return <span role="status" aria-live="polite" className="text-xs text-gray-400">已完成</span>
+    return <span role="status" aria-live="polite" className="text-xs text-gray-500">已完成</span>
   if (status === 'failed')
     return <span role="status" aria-live="assertive" className="text-xs text-red-400">执行失败</span>
   if (status === 'error')
@@ -135,7 +135,7 @@ function PipelineNode({ step, isLast }: { step: StepState; isLast: boolean }) {
         {step.status === 'active' && <span className="text-white text-[10px]">●</span>}
         {step.status === 'done'   && <span className="text-white text-[11px] font-bold">✓</span>}
         {step.status === 'error'  && <span className="text-white text-[11px] font-bold">✗</span>}
-        {step.status === 'skipped' && <span className="text-gray-400 text-[10px]">⊘</span>}
+        {step.status === 'skipped' && <span className="text-gray-500 text-[10px]">⊘</span>}
       </div>
       {/* 标签：桌面端单行（列宽充足），窄屏允许换行避免相邻列文字相互压盖 */}
       <div className={clsx('text-[11px] sm:text-[13px] leading-tight mt-2.5 text-center whitespace-normal sm:whitespace-nowrap', STEP_LABEL_CLASS[step.status])}>
@@ -211,11 +211,11 @@ function StepsTable({ steps }: { steps: StepState[] }) {
           <span className={clsx('w-20 shrink-0 font-medium', STEP_LABEL_CLASS[step.status])}>
             {step.label}
           </span>
-          <span className={clsx('flex-1 min-w-0', step.status === 'pending' ? 'text-gray-400' : 'text-gray-300')}>
+          <span className={clsx('flex-1 min-w-0', step.status === 'pending' ? 'text-gray-500' : 'text-gray-300')}>
             {step.status === 'pending' ? '等待中' : (step.detail || '—')}
           </span>
           {step.durationMs != null && (
-            <span className="text-gray-400 font-mono tabular-nums shrink-0">{formatDuration(step.durationMs)}</span>
+            <span className="text-gray-500 font-mono tabular-nums shrink-0">{formatDuration(step.durationMs)}</span>
           )}
         </div>
       ))}
@@ -243,7 +243,7 @@ function ItemsPreview({ items, total }: { items: { title: string; url: string; s
               <ExternalLink className="h-3 w-3 shrink-0 mt-0.5 opacity-0 group-hover:opacity-100" />
             </SafeExternalLink>
             {item.summary && (
-              <p className="text-[10px] text-gray-400 mt-0.5 line-clamp-1">{item.summary}</p>
+              <p className="text-[10px] text-gray-500 mt-0.5 line-clamp-1">{item.summary}</p>
             )}
             <p className="text-[10px] text-gray-500 mt-0.5 font-mono truncate">{item.url}</p>
           </div>
@@ -256,7 +256,7 @@ function ItemsPreview({ items, total }: { items: { title: string; url: string; s
 /** 原始事件日志行（字号放大到 14px，便于一眼扫读） */
 function LogRow({ evt, idx }: { evt: { type: string; message: string; data?: Record<string, unknown>; timestamp?: string }; idx: number }) {
   if (evt.type === 'items_preview') return null   // 单独渲染预览卡片
-  const color = LOG_COLOR[evt.type] ?? 'text-gray-400'
+  const color = LOG_COLOR[evt.type] ?? 'text-gray-500'
   const icon  = LOG_ICON[evt.type]  ?? '▸'
 
   return (
@@ -397,7 +397,7 @@ export function TaskExecutionStream({ taskId, taskName, onClose }: Props) {
                  isPartial ? '部分成功：已达上限，结果不完整' : '完成但无新增数据'}
               </p>
               {isSuccess && (
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-500 mt-0.5">
                   抓取 {itemsFetched} 条 · 耗时 {formatDuration(duration)}
                 </p>
               )}
@@ -482,7 +482,7 @@ export function TaskExecutionStream({ taskId, taskName, onClose }: Props) {
 
         {/* ── Footer ─────────────────────────────────── */}
         <div className="px-4 py-2 border-t border-gray-800 bg-gray-900
-                        text-xs text-gray-400 flex items-center justify-between shrink-0">
+                        text-xs text-gray-500 flex items-center justify-between shrink-0">
           <span>{events.length} 条事件</span>
           {status === 'running' && (
             <span className="text-green-500 flex items-center gap-1">
@@ -491,7 +491,7 @@ export function TaskExecutionStream({ taskId, taskName, onClose }: Props) {
             </span>
           )}
           {(isDone || status === 'failed') && (
-            <span className={status === 'failed' ? 'text-red-400' : 'text-gray-400'}>
+            <span className={status === 'failed' ? 'text-red-400' : 'text-gray-500'}>
               {isFailure ? '执行失败' : isSuccess ? `新增 ${itemsNew} 条` : '无新增数据'}
             </span>
           )}

@@ -125,7 +125,7 @@ export function StickySectionNav({ sections, containerId = 'main-content' }: Sti
             onClick={() => go(s.id)}
             aria-current={active === s.id ? 'true' : undefined}
             className={clsx(
-              'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all',
+              'px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
               'focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-inset outline-none',
               active === s.id
                 ? 'bg-white text-gray-900 shadow-sm'

@@ -10,7 +10,7 @@ import { RECOMMENDED_BADGE_SCORE } from '../../utils/scores'
 const TIERS = [
   { min: RECOMMENDED_BADGE_SCORE, className: 'bg-primary-50 text-primary-700 ring-primary-200' },
   { min: 60, className: 'bg-gray-100 text-gray-700 ring-gray-200' },
-  { min: 0, className: 'bg-gray-50 text-gray-400 ring-gray-100' },
+  { min: 0, className: 'bg-gray-50 text-gray-500 ring-gray-100' },
 ]
 
 interface ScorePillProps {

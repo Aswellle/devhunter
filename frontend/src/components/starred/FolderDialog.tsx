@@ -80,7 +80,7 @@ export function FolderDialog({
               placeholder="例如：待读长文"
               disabled={pending}
             />
-            <p className="text-[11px] text-gray-400 mt-1.5">
+            <p className="text-[11px] text-gray-500 mt-1.5">
               最多 40 个字符；名称不可与已有文件夹重复。
             </p>
             {(localError || error) && (

@@ -46,8 +46,8 @@ function IconAction({
   children: ReactNode
 }) {
   const toneClass = {
-    default: 'text-gray-400 hover:text-yellow-600 hover:bg-gray-100',
-    green:   'text-gray-400 hover:text-green-600 hover:bg-gray-100',
+    default: 'text-gray-500 hover:text-yellow-600 hover:bg-gray-100',
+    green:   'text-gray-500 hover:text-green-600 hover:bg-gray-100',
     danger:  'text-gray-300 hover:text-red-500 hover:bg-gray-100',
     muted:   'text-gray-300 cursor-not-allowed',
   }[tone]
@@ -230,27 +230,27 @@ export function TaskCard({ task, onEdit, onViewHistory }: TaskCardProps) {
         {/* ── 元信息：两列网格，值一律截断，卡片之间对齐 ── */}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-gray-500">
           <div className="flex items-center gap-1.5 min-w-0">
-            <dt className="shrink-0 text-gray-400">调度</dt>
+            <dt className="shrink-0 text-gray-500">调度</dt>
             <dd className="truncate font-medium text-gray-600" title={`Cron: ${task.cron_expression}`}>
               {scheduleText}
             </dd>
           </div>
           <div className="flex items-center gap-1.5 min-w-0">
-            <dt className="shrink-0 text-gray-400">上次执行</dt>
+            <dt className="shrink-0 text-gray-500">上次执行</dt>
             <dd className="truncate font-medium text-gray-600">
               {task.last_executed_at ? formatDistanceToNow(task.last_executed_at) : '从未执行'}
             </dd>
           </div>
           <div className="flex items-center gap-1.5 min-w-0">
-            <dt className="shrink-0 text-gray-400">模板</dt>
+            <dt className="shrink-0 text-gray-500">模板</dt>
             <dd className="truncate font-medium text-gray-600" title={task.template_id ?? '自定义'}>
               {task.template_id ?? '自定义配置'}
             </dd>
           </div>
           <div className="flex items-center gap-1.5 min-w-0">
-            <dt className="shrink-0 text-gray-400">关键词</dt>
+            <dt className="shrink-0 text-gray-500">关键词</dt>
             <dd
-              className={clsx('truncate font-medium', keywords.length ? 'text-gray-600' : 'text-gray-400')}
+              className={clsx('truncate font-medium', keywords.length ? 'text-gray-600' : 'text-gray-500')}
               title={keywords.length ? keywords.join('、') : '未设置关键词：全量采集'}
             >
               {keywordsText}

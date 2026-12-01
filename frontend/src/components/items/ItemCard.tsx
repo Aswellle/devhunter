@@ -75,7 +75,7 @@ export function ItemCard({
     <div
       id={`item-card-${item.id}`}
       className={clsx(
-        'card p-4 transition-all hover:shadow-md',
+        'card p-4 transition-shadow hover:shadow-md',
         !item.is_read && 'border-l-4 border-l-primary-500',
         selected && 'ring-2 ring-primary-500 ring-offset-1'
       )}
@@ -133,7 +133,7 @@ export function ItemCard({
           <ClampText text={item.summary} readMoreHref={item.url} className="mt-1 text-xs text-gray-500" />
 
           {/* meta */}
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500">
             {item.task_name && (
               <span className="badge badge-gray">{item.task_name}</span>
             )}
@@ -144,7 +144,7 @@ export function ItemCard({
             <Link
               to={`/opportunities?item=${item.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1 text-gray-400 hover:text-amber-600"
+              className="inline-flex items-center gap-1 text-gray-500 hover:text-amber-600"
               title="把这条加入机会板"
             >
               <Lightbulb className="h-3 w-3" />
@@ -169,7 +169,7 @@ export function ItemCard({
             'p-2 -m-1 rounded transition-colors shrink-0 disabled:opacity-50',
             item.is_starred
               ? 'text-yellow-500 hover:text-yellow-600'
-              : 'text-gray-300 hover:text-yellow-400'
+              : 'text-gray-500 hover:text-yellow-400'
           )}
         >
           <Star className="h-4 w-4" fill={item.is_starred ? 'currentColor' : 'none'} />

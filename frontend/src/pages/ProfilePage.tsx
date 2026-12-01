@@ -64,7 +64,7 @@ function FeedRow({ name, url }: { name: string; url: string }) {
     <div className="flex items-center gap-3 py-2">
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium text-gray-800">{name}</div>
-        <div className="text-xs text-gray-400 font-mono truncate" title={url}>
+        <div className="text-xs text-gray-500 font-mono truncate" title={url}>
           {url}
         </div>
       </div>
@@ -238,7 +238,7 @@ export function ProfilePage() {
                               style={{ width: `${relPct}%` }}
                             />
                           </div>
-                          <div className="text-xs text-gray-400 mt-1">
+                          <div className="text-xs text-gray-500 mt-1">
                             {aff.interaction_count} 次互动 · 最近 {formatDistanceToNow(aff.last_interacted_at)}
                           </div>
                         </div>

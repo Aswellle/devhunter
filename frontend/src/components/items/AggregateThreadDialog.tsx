@@ -69,7 +69,7 @@ export function AggregateThreadDialog({
               placeholder={defaultTitle || '留空则使用最长条目的标题'}
               disabled={pending}
             />
-            <p className="text-[11px] text-gray-400 mt-1.5">
+            <p className="text-[11px] text-gray-500 mt-1.5">
               留空则自动取选中内容中最长的标题。
             </p>
             {error && (

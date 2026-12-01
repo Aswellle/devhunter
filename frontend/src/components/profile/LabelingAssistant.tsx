@@ -32,7 +32,7 @@ function LabelRow({
   return (
     <div className="flex items-start gap-3 py-3">
       <div className="flex-1 min-w-0">
-        <div className="text-xs text-gray-400 mb-0.5">{item.task_name ?? '未知来源'}</div>
+        <div className="text-xs text-gray-500 mb-0.5">{item.task_name ?? '未知来源'}</div>
         {/* 爬取来源的 URL 不受信：非 http(s) 协议降级为纯文本，防 javascript: 注入 */}
         <SafeExternalLink
           href={item.url}
@@ -115,7 +115,7 @@ export function LabelingAssistant() {
     <section className="card p-4">
       <div className="flex items-center justify-between mb-1">
         <h2 className="text-lg font-semibold flex items-center gap-2">
-          <ClipboardList className="h-5 w-5 text-gray-400" aria-hidden="true" />
+          <ClipboardList className="h-5 w-5 text-gray-500" aria-hidden="true" />
           推荐质量打标
         </h2>
         <button
@@ -149,7 +149,7 @@ export function LabelingAssistant() {
       </p>
 
       {isLoading ? (
-        <p className="text-sm text-gray-400 py-4 text-center">加载候选中…</p>
+        <p className="text-sm text-gray-500 py-4 text-center">加载候选中…</p>
       ) : isError ? (
         <div className="text-sm text-gray-500 py-3">
           加载失败
@@ -176,7 +176,7 @@ export function LabelingAssistant() {
           </button>
         </div>
       ) : (
-        <p className="text-sm text-gray-400 py-4 text-center">
+        <p className="text-sm text-gray-500 py-4 text-center">
           暂无可标注的候选（最近 7 天没有新采集内容，或已全部标注）
         </p>
       )}

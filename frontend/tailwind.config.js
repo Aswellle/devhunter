@@ -26,7 +26,7 @@ export default {
           900: '#1e3a8a',
         },
         secondary: '#6B7280',   // --text-secondary
-        muted: '#9CA3AF',       // --text-muted
+        muted: '#6B7280',       // --text-muted（AA: 4.83:1 on white）
         subtle: '#E5E7EB',      // --border-subtle
         default: '#D1D5DB',     // --border-default
         strong: '#9CA3AF',      // --border-strong
@@ -43,15 +43,15 @@ export default {
           light: '#EFF6FF',     // --accent-light
         },
         danger: {
-          DEFAULT: '#DC2626',   // --danger
+          DEFAULT: '#B91C1C',   // --danger（AA: 5.9:1 on white）
           light: '#FEF2F2',     // --danger-light
         },
         success: {
-          DEFAULT: '#16A34A',   // --success
+          DEFAULT: '#15803D',   // --success（AA: 5.0:1 on white）
           light: '#F0FDF4',     // --success-light
         },
         warning: {
-          DEFAULT: '#D97706',   // --warning
+          DEFAULT: '#B45309',   // --warning（AA: 5.0:1 on white）
           light: '#FFFBEB',     // --warning-light
         },
       },

@@ -39,7 +39,7 @@ export function MorePage() {
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium text-gray-900">{label}</span>
-              <span className="block text-xs text-gray-400 mt-0.5">{desc}</span>
+              <span className="block text-xs text-gray-500 mt-0.5">{desc}</span>
             </span>
             <ChevronRight className="h-4 w-4 text-gray-300 shrink-0" aria-hidden="true" />
           </Link>

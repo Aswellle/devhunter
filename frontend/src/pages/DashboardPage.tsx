@@ -125,7 +125,7 @@ export function DashboardPage() {
               {isLoading ? (
                 <div className="flex justify-center py-6"><Spinner /></div>
               ) : !data?.top_tasks_7d.length ? (
-                <p className="text-xs text-gray-400 py-4 text-center">暂无数据</p>
+                <p className="text-xs text-gray-500 py-4 text-center">暂无数据</p>
               ) : (
                 <div className="space-y-2">
                   {data.top_tasks_7d.map((t, i) => {
@@ -133,7 +133,7 @@ export function DashboardPage() {
                     const pct = Math.round((t.item_count / maxCount) * 100)
                     return (
                       <div key={t.id} className="flex items-center gap-2">
-                        <span className="text-xs text-gray-400 w-4 shrink-0">{i + 1}</span>
+                        <span className="text-xs text-gray-500 w-4 shrink-0">{i + 1}</span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-0.5">
                             <span className="text-xs font-medium text-gray-700 truncate">
@@ -145,7 +145,7 @@ export function DashboardPage() {
                           </div>
                           <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-primary-500 rounded-full transition-all"
+                              className="h-full bg-primary-500 rounded-full transition-[width]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -179,7 +179,7 @@ export function DashboardPage() {
                         </div>
                         <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                           <div
-                            className={`h-full ${row.color} rounded-full transition-all`}
+                            className={`h-full ${row.color} rounded-full transition-[width]`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>

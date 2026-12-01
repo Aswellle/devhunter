@@ -34,9 +34,12 @@ export function TabBar() {
             className={({ isActive }) =>
               clsx(
                 'flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px]',
-                'text-[11px] font-medium transition-colors',
+                'text-[11px] font-medium transition-colors border-t-2',
                 'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 outline-none',
-                isActive ? 'text-primary-400' : 'text-gray-400 hover:text-gray-200',
+                // 激活态不能只靠色相：补一条顶部指示条，色觉缺陷与强光下同样可辨
+                isActive
+                  ? 'text-primary-400 border-primary-400'
+                  : 'text-gray-400 hover:text-gray-200 border-transparent',
               )
             }
           >

@@ -94,7 +94,7 @@ export function ItemsFilterBar({ filters, onChange, tasks, categoryCounts, total
       {/* Search row — Thread 视图隐藏（搜索只作用于条目接口） */}
       {showItemFilters && (
       <div className="relative flex-1 min-w-48">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
         <input
           type="text"
           aria-label="搜索标题或摘要"
@@ -105,7 +105,7 @@ export function ItemsFilterBar({ filters, onChange, tasks, categoryCounts, total
         />
         {searchText && (
           <button
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
             onClick={handleClearSearch}
             aria-label="清除搜索"
           >
