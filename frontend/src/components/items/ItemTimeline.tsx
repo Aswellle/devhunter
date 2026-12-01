@@ -34,13 +34,15 @@ interface TimeNode {
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 function buildNodes(items: Item[]): TimeNode[] {
+  // 时间轴必须与卡片一致使用原发时间：一周前的推文刚抓到不应显示为今天
+  const ts = (item: Item) => item.published_at || item.fetched_at
   const sorted = [...items].sort(
-    (a, b) => new Date(b.fetched_at).getTime() - new Date(a.fetched_at).getTime(),
+    (a, b) => new Date(ts(b)).getTime() - new Date(ts(a)).getTime(),
   )
   const map = new Map<string, Item[]>()
   const order: string[] = []
   for (const item of sorted) {
-    const d = new Date(item.fetched_at)
+    const d = new Date(ts(item))
     // 无效时间兜底归入"未知时间"节点，绝不丢条目
     const key = Number.isNaN(d.getTime())
       ? '?'
@@ -116,7 +118,7 @@ export function ItemTimeline({ items, selectedIds, onToggleSelect }: ItemTimelin
                     {node.month}月{node.day}日
                   </div>
                 )}
-                <div className="text-xs text-gray-400 font-mono leading-tight">
+                <div className="text-xs text-gray-500 font-mono leading-tight">
                   {node.time}
                 </div>
               </div>
