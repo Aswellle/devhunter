@@ -305,7 +305,7 @@ score = 0.30·词法 + 0.25·实体 + 0.20·语义 + 0.15·时间 + 0.10·来源
 | `CORS_ORIGINS` | `http://localhost:5200,...` | 允许的前端来源，逗号分隔 |
 | `GITHUB_TOKEN` | *(空)* | GitHub 官方 API 连接器的可选 Token（只读即可，配额 60→5000/h） |
 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | *(空)* | Reddit 官方 OAuth 凭据（未配置时该类模板报可行动错误） |
-| `ALLOW_QUERY_TOKEN` | `false` | RSS 出口的 `?token=` 兼容模式（关闭后仅接受 Authorization Header） |
+| `ALLOW_QUERY_TOKEN` | `true` | RSS 出口的 `?token=` 兼容模式（代码默认开启，`.env.example` 预置为 `false`；关闭后仅接受 Authorization Header） |
 
 ---
 
