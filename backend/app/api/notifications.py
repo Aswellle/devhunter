@@ -65,7 +65,9 @@ def create_channel(body: ChannelCreate, _: str = Depends(require_auth)):
 def update_channel(channel_id: str, body: ChannelUpdate, _: str = Depends(require_auth)):
     if not notif_repo.get_channel(channel_id):
         raise HTTPException(status_code=404, detail="Channel not found")
-    if body.url:
+    # 只要请求里出现 url 字段就必须校验：空串会绕过 `if body.url`，
+    # 把渠道地址改成不可用值；空/非法地址一律 400（与创建路径一致）
+    if body.url is not None:
         from app.core.ssrf import resolve_and_validate_url
         ok, msg, _ip = resolve_and_validate_url(body.url)
         if not ok:

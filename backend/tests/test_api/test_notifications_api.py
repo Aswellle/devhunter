@@ -70,6 +70,17 @@ class TestChannelApi:
                             json={"url": "http://10.0.0.5/hook"}, headers=_auth())
         assert resp.status_code == 400
 
+    def test_empty_url_on_update_is_rejected(self, monkeypatch):
+        """空字符串曾绕过 `if body.url` 的 SSRF 预检。"""
+        monkeypatch.setattr(
+            "app.core.ssrf.resolve_and_validate_url",
+            lambda url: (True, "", None) if url else (False, "empty", None),
+        )
+        channel = _channel().json()
+        resp = client.patch(f"/api/notifications/channels/{channel['id']}",
+                            json={"url": ""}, headers=_auth())
+        assert resp.status_code == 400
+
     def test_delete_channel(self):
         channel = _channel().json()
         resp = client.delete(f"/api/notifications/channels/{channel['id']}", headers=_auth())
