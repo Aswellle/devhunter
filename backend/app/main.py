@@ -89,6 +89,9 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "Authorization", "X-Requested-With", "Accept"],
     )
 
+    # A1: 每个请求生成/透传 X-Request-ID（日志、错误响应、响应头共用）
+    app.add_middleware(RequestIdMiddleware)
+
     # ── CSRF 防护 ──────────────────────────────────────
     # 验证 Origin/Referer 头，防止跨站请求伪造
     @app.middleware("http")
