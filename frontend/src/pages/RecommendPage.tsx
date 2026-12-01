@@ -128,7 +128,7 @@ function TabButton({
       tabIndex={tabIndex}
       onClick={onClick}
       className={clsx(
-        'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all',
+        'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
         active
           ? 'bg-white text-gray-900 shadow-sm'
           : 'text-gray-500 hover:text-gray-700',
@@ -144,7 +144,7 @@ function TabButton({
 function RecommendedTab() {
   // F2: 使用规范化的 query key
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: queryKeys.recommendations.home(),
+    queryKey: queryKeys.recommendations.home(20),
     queryFn: () => userPrefsApi.getRecommendations({ limit: 20, exclude_read: true }),
     staleTime: 30_000,
     placeholderData: (prev) => prev,
@@ -209,11 +209,11 @@ function RecommendedItemCard({ item }: { item: RecommendedItem }) {
       <div className="flex items-center gap-2 mt-2 flex-wrap">
         {/* 分级胶囊：≥80 主题色即"推荐"态，不再重复文字徽标 */}
         <ScorePill score={score} />
-        <span className={clsx('text-xs font-medium', PLATFORM_COLORS[platform] ?? 'text-gray-400')}>
+        <span className={clsx('text-xs font-medium', Object.hasOwn(PLATFORM_COLORS, platform) ? PLATFORM_COLORS[platform] : 'text-gray-500')}>
           {platform}
         </span>
         <span className="text-xs text-gray-300">·</span>
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-gray-500">
           {formatDistanceToNow(item.published_at || item.fetched_at)}
         </span>
       </div>
@@ -353,7 +353,7 @@ function ThreadsTab() {
                 <StatChip label={`待补聚 ${overview.orphan_items}`} tone="warn" />
               )}
               {overview.last_consolidation && (
-                <span className="text-gray-400">
+                <span className="text-gray-500">
                   上次聚合：{formatDistanceToNow(overview.last_consolidation.at)}
                   （{overview.last_consolidation.trigger === 'scheduled' ? '自动' : '手动'}）
                 </span>
@@ -373,7 +373,7 @@ function ThreadsTab() {
                 添加讨论型来源（HN、V2EX、少数派等），或等待现有来源后续产出。
               </p>
             )}
-            <p className="mt-2 text-xs text-gray-400 leading-relaxed">
+            <p className="mt-2 text-xs text-gray-500 leading-relaxed">
               自动聚类认不出跨语种/表述差异的报道时，可到
               <Link to="/" className="mx-0.5 text-primary-600 hover:underline">
                 采集结果
@@ -397,7 +397,7 @@ function ThreadsTab() {
           />
           只看多来源热点（≥2 条报道）
         </label>
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-gray-500">
           {data ? `共 ${data.total} 个` : isFetching ? '加载中…' : ''}
         </span>
       </div>

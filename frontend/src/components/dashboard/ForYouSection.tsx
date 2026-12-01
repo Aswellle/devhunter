@@ -18,7 +18,7 @@ interface ForYouSectionProps {
 
 export function ForYouSection({ onOpenPreferences }: ForYouSectionProps) {
   const { data, isLoading, isError, refetch, failureCount } = useQuery({
-    queryKey: queryKeys.recommendations.home(),
+    queryKey: queryKeys.recommendations.home(10),
     queryFn: () => userPrefsApi.getRecommendations({ limit: 10, exclude_read: true }),
     staleTime: 30_000,  // 30秒内不重新请求
   })
@@ -31,7 +31,7 @@ export function ForYouSection({ onOpenPreferences }: ForYouSectionProps) {
           <h2 className="text-sm font-semibold text-gray-700">为你推荐</h2>
           {/* 数字含义说明：裸数字（如 20）此前没有任何可读标签 */}
           <span
-            className="inline-flex items-center gap-1 text-xs text-gray-400 cursor-help"
+            className="inline-flex items-center gap-1 text-xs text-gray-500 cursor-help"
             title="推荐分（0–100）＝ 兴趣匹配、阅读亲缘、新鲜度、参与度、探索度 五项因子的加权平均。权重可在「偏好设置」中调整。"
           >
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
@@ -63,7 +63,7 @@ export function ForYouSection({ onOpenPreferences }: ForYouSectionProps) {
         <div className="py-6 text-center">
           <ThumbsUp className="h-8 w-8 text-gray-300 mx-auto mb-2" />
           <p className="text-sm text-gray-500">暂无推荐内容</p>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             点击「偏好设置」配置你的兴趣方向
           </p>
         </div>
@@ -137,7 +137,7 @@ function ForYouItemCard({ item }: { item: RecommendedItem }) {
             }}
             className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-1 rounded-md
                         focus-visible:ring-2 focus-visible:ring-primary-500 outline-none
-                        ${safeHref ? 'text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors' : 'p-1 text-gray-200 cursor-not-allowed'}`}
+                        ${safeHref ? 'text-gray-500 hover:text-primary-600 hover:bg-primary-50 transition-colors' : 'p-1 text-gray-200 cursor-not-allowed'}`}
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="text-[11px] hidden sm:inline">打开</span>
@@ -158,10 +158,10 @@ function ForYouItemCard({ item }: { item: RecommendedItem }) {
         </div>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           {item.task_name && (
-            <span className="text-xs text-gray-400">{item.task_name}</span>
+            <span className="text-xs text-gray-500">{item.task_name}</span>
           )}
           <span className="text-xs text-gray-300">·</span>
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-gray-500">
             {formatDistanceToNow(item.fetched_at)}
           </span>
           {score >= RECOMMENDED_BADGE_SCORE && (

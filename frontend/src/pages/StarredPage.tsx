@@ -209,7 +209,7 @@ export function StarredPage() {
               >
                 <Star className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="flex-1 text-left">全部收藏</span>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-500">
                   {overview?.total_starred ?? ''}
                 </span>
               </button>
@@ -220,14 +220,14 @@ export function StarredPage() {
               >
                 <Folder className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="flex-1 text-left">未分类</span>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-500">
                   {overview?.uncategorized_count ?? ''}
                 </span>
               </button>
             </div>
 
             <div className="hidden md:block my-2 border-t border-gray-100" />
-            <div className="hidden md:block px-2.5 pb-1 text-[11px] font-medium text-gray-400">
+            <div className="hidden md:block px-2.5 pb-1 text-[11px] font-medium text-gray-500">
               我的文件夹
             </div>
             <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible mt-1 md:mt-0">
@@ -243,7 +243,7 @@ export function StarredPage() {
                     >
                       <Folder className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="flex-1 text-left truncate">{folder.name}</span>
-                      <span className="text-xs text-gray-400">{folder.item_count}</span>
+                      <span className="text-xs text-gray-500">{folder.item_count}</span>
                     </button>
                     <button
                       type="button"
@@ -253,7 +253,7 @@ export function StarredPage() {
                         renameMutation.reset()
                         setDialog({ mode: 'rename', folder })
                       }}
-                      className="p-1 rounded text-gray-300 hover:text-gray-600 hover:bg-gray-100 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      className="p-1 rounded text-gray-500 hover:text-gray-600 hover:bg-gray-100 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                       aria-label={`重命名文件夹 ${folder.name}`}
                       title="重命名"
                     >
@@ -262,7 +262,7 @@ export function StarredPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(folder)}
-                      className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      className="p-1 rounded text-gray-500 hover:text-red-500 hover:bg-red-50 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                       aria-label={`删除文件夹 ${folder.name}`}
                       title="删除文件夹"
                     >
@@ -294,12 +294,12 @@ export function StarredPage() {
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-gray-900 truncate">
                 {listTitle}
-                <span className="ml-2 text-sm font-normal text-gray-400">
+                <span className="ml-2 text-sm font-normal text-gray-500">
                   {listCount} 条
                 </span>
               </h2>
               {hasFilter && (
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-500 mt-0.5">
                   仅在收藏中整理，取消收藏后条目会从此文件夹消失，重新收藏会自动回来
                 </p>
               )}
@@ -402,7 +402,11 @@ export function StarredPage() {
                 page={page}
                 total={data.total}
                 perPage={data.per_page}
-                onChange={setPage}
+                onChange={(p) => {
+                  // 翻页后可见行整批替换，保留选择会作用到看不见的条目
+                  setSelectedIds(new Set())
+                  setPage(p)
+                }}
               />
             </div>
           )}
@@ -450,7 +454,7 @@ export function StarredPage() {
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
                   aria-label="取消选择"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>

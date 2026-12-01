@@ -18,6 +18,7 @@ import { queryKeys } from '../api/queryKeys'
 import { formatDateTime } from '../utils/time'
 import { Spinner } from '../components/ui/Spinner'
 import { Empty } from '../components/ui/Empty'
+import { SafeExternalLink } from '../components/ui/SafeExternalLink'
 import type { Item } from '../types'
 import { usePageTitle } from '../hooks/usePageTitle'
 
@@ -151,12 +152,17 @@ function getSiteName(url: string): string {
   const cached = SITE_NAME_CACHE.get(host)
   if (cached) return cached
 
-  let name = SITE_NAME_MAP[host]
+  // 爬取 URL 的 hostname 完全不可信：`http://__proto__/` 会让直接下标
+  // 命中 Object.prototype，把对象当 React child 渲染导致整页崩溃
+  let name = Object.hasOwn(SITE_NAME_MAP, host) ? SITE_NAME_MAP[host] : undefined
   if (!name) {
     const parts = host.split('.')
     // 后缀匹配：让 blog.zhihu.com、m.sspai.com 命中主域的友好名
     for (let i = 1; i < parts.length - 1; i++) {
-      const mapped = SITE_NAME_MAP[parts.slice(i).join('.')]
+      const suffix = parts.slice(i).join('.')
+      const mapped = Object.hasOwn(SITE_NAME_MAP, suffix)
+        ? SITE_NAME_MAP[suffix]
+        : undefined
       if (mapped) {
         name = mapped
         break
@@ -168,8 +174,9 @@ function getSiteName(url: string): string {
       name = parts.join('.')
     }
   }
-  SITE_NAME_CACHE.set(host, name)
-  return name
+  const resolved = typeof name === 'string' ? name : '未知站点'
+  SITE_NAME_CACHE.set(host, resolved)
+  return resolved
 }
 
 /**
@@ -317,6 +324,8 @@ export function CloudPage() {
 
   return (
     <div className="relative w-full overflow-hidden bg-sky-50/50">
+      {/* 页面没有可见标题栏，但读屏需要 h1 才能按标题导航定位本页 */}
+      <h1 className="sr-only">结果云</h1>
       {/* Inject floating animation keyframes */}
       <style>{FLOAT_ANIMATIONS}</style>
 
@@ -335,8 +344,6 @@ export function CloudPage() {
               const animName = FLOAT_FNS[index % FLOAT_FNS.length]
               const animDuration = `${18 + (index % 12)}s`
               const animDelay = `${-(index * 1.3)}s`
-              // 爬取内容的外链只放行 http(s)（纵深防御，后端已有校验）
-              const safeHref = /^https?:\/\//i.test(item.url) ? item.url : undefined
 
               return (
                 <div
@@ -356,15 +363,13 @@ export function CloudPage() {
                   } as React.CSSProperties}
                 >
 
-                  <a
-                    href={safeHref}
-                    target={safeHref ? '_blank' : undefined}
-                    rel="noopener noreferrer"
+                  <SafeExternalLink
+                    href={item.url}
                     className={`font-medium ${getTitleSize(item.title, clusterSize)} leading-relaxed hover:underline block`}
                     style={{ wordBreak: 'break-word' }}
                   >
                     {item.title}
-                  </a>
+                  </SafeExternalLink>
 
                   {item.summary?.trim() && (
                     <p className="mt-1.5 text-xs leading-relaxed opacity-70 line-clamp-2">

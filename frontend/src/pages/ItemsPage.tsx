@@ -65,6 +65,8 @@ export function ItemsPage() {
   // 列表页码：URL 为源。筛选/视图/排序变化时由同步 effect 重建参数而归 1
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const updatePage = useCallback((p: number) => {
+    // 翻页后屏幕上换了内容，保留选择会让"删除"作用到看不见的行
+    setSelectedIds(new Set())
     const params = new URLSearchParams(searchParams)
     if (p > 1) params.set('page', String(p))
     else params.delete('page')
@@ -163,10 +165,13 @@ export function ItemsPage() {
   }, [confirmingDelete])
 
   const qc = useQueryClient()
+  // 查询与乐观更新必须共用同一个 key：列表 key 含 page，mutations 曾用
+  // 不含 page 的 key 读写，getQueryData 永远拿到 undefined，回滚快照失效
+  const listKey = queryKeys.items.grouped({ ...filters, page })
 
   // Fetch items
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: queryKeys.items.grouped({ ...filters, page }),
+    queryKey: listKey,
     queryFn: () =>
       itemsApi.list({
         search: filters.search || undefined,
@@ -348,9 +353,9 @@ export function ItemsPage() {
       // 取消正在进行的查询，避免覆盖乐观更新
       await qc.cancelQueries({ queryKey: queryKeys.items.all })
       // 保存当前状态用于回滚
-      const previousData = qc.getQueryData(queryKeys.items.grouped(filters))
+      const previousData = qc.getQueryData(listKey)
       // 乐观更新：立即修改缓存
-      qc.setQueryData(queryKeys.items.grouped(filters), (old: unknown) => {
+      qc.setQueryData(listKey, (old: unknown) => {
         if (!old || typeof old !== 'object' || !('items' in old)) return old
         const o = old as { items: Array<{ id: string; [key: string]: unknown }> }
         if (!Array.isArray(o.items)) return old
@@ -367,7 +372,7 @@ export function ItemsPage() {
     onError: (_err, _vars, context) => {
       // 回滚到变更前的状态
       if (context?.previousData) {
-        qc.setQueryData(queryKeys.items.grouped(filters), context.previousData)
+        qc.setQueryData(listKey, context.previousData)
       }
       toast.error('操作失败', { duration: 5000 })
     },
@@ -389,8 +394,8 @@ export function ItemsPage() {
     mutationFn: (ids: string[]) => itemsApi.batchDelete(ids),
     onMutate: async (ids) => {
       await qc.cancelQueries({ queryKey: queryKeys.items.all })
-      const previousData = qc.getQueryData(queryKeys.items.grouped(filters))
-      qc.setQueryData(queryKeys.items.grouped(filters), (old: unknown) => {
+      const previousData = qc.getQueryData(listKey)
+      qc.setQueryData(listKey, (old: unknown) => {
         if (!old || typeof old !== 'object' || !('items' in old)) return old
         const o = old as { items: Array<Record<string, unknown>> }
         const idSet = new Set(ids)
@@ -400,7 +405,7 @@ export function ItemsPage() {
     },
     onError: (_err, _vars, context) => {
       if (context?.previousData) {
-        qc.setQueryData(queryKeys.items.grouped(filters), context.previousData)
+        qc.setQueryData(listKey, context.previousData)
       }
       toast.error('删除失败', { duration: 5000 })
     },
@@ -420,8 +425,8 @@ export function ItemsPage() {
     mutationFn: (ids: string[]) => itemsApi.batchPatch(ids, { is_read: true }),
     onMutate: async (ids) => {
       await qc.cancelQueries({ queryKey: queryKeys.items.all })
-      const previousData = qc.getQueryData(queryKeys.items.grouped(filters))
-      qc.setQueryData(queryKeys.items.grouped(filters), (old: unknown) => {
+      const previousData = qc.getQueryData(listKey)
+      qc.setQueryData(listKey, (old: unknown) => {
         if (!old || typeof old !== 'object' || !('items' in old)) return old
         const o = old as { items: Array<Record<string, unknown>> }
         const idSet = new Set(ids)
@@ -436,7 +441,7 @@ export function ItemsPage() {
     },
     onError: (_err, _vars, context) => {
       if (context?.previousData) {
-        qc.setQueryData(queryKeys.items.grouped(filters), context.previousData)
+        qc.setQueryData(listKey, context.previousData)
       }
       toast.error('操作失败', { duration: 5000 })
     },
@@ -452,6 +457,8 @@ export function ItemsPage() {
   })
 
   const handleFilterChange = (partial: Partial<Filters>) => {
+    // 筛选条件变化会整批换掉可见行，选择必须清空
+    setSelectedIds(new Set())
     setFilters(f => {
       const next = { ...f, ...partial }
       if (partial.task_id && partial.task_id !== f.task_id) {
@@ -555,7 +562,7 @@ export function ItemsPage() {
               onClick={() => handleViewModeChange('source')}
               aria-pressed={viewMode === 'source'}
               className={clsx(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap',
                 viewMode === 'source'
                   ? 'bg-white text-gray-900 shadow-sm'
                   : 'text-gray-500 hover:text-gray-700'
@@ -568,7 +575,7 @@ export function ItemsPage() {
               onClick={() => handleViewModeChange('thread')}
               aria-pressed={viewMode === 'thread'}
               className={clsx(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap',
                 viewMode === 'thread'
                   ? 'bg-white text-gray-900 shadow-sm'
                   : 'text-gray-500 hover:text-gray-700'
@@ -599,7 +606,7 @@ export function ItemsPage() {
         <>
           {/* 聚合工具行 */}
           <div className="flex items-center justify-between gap-2 mb-3">
-            <p className="text-xs text-gray-400 hidden sm:block">
+            <p className="text-xs text-gray-500 hidden sm:block">
               讨论同一事件的内容会自动聚合；聚类算法更新后可在此重新计算
             </p>
             <div className="flex items-center gap-2 ml-auto">
@@ -755,7 +762,7 @@ export function ItemsPage() {
                         isCollapsed && 'bg-gray-50/50'
                       )}
                     >
-                      <span className="text-gray-400">
+                      <span className="text-gray-500">
                         {isCollapsed
                           ? <ChevronRight className="h-5 w-5" />
                           : <ChevronDown className="h-5 w-5" />
@@ -773,7 +780,7 @@ export function ItemsPage() {
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-gray-400 mt-0.5">
+                        <div className="text-xs text-gray-500 mt-0.5">
                           {group.items.length} 条内容
                           {filters.search && (
                             <span className="ml-1">（搜索: "{filters.search}"）</span>
@@ -802,7 +809,7 @@ export function ItemsPage() {
                             'p-1.5 rounded transition-colors shrink-0 cursor-pointer',
                             someSelected
                               ? 'text-primary-600 bg-primary-50 hover:bg-primary-100'
-                              : 'text-gray-400 hover:text-primary-600 hover:bg-gray-100'
+                              : 'text-gray-500 hover:text-primary-600 hover:bg-gray-100'
                           )}
                           title="全选未读"
                         >
@@ -918,7 +925,7 @@ export function ItemsPage() {
                       setSelectedIds(new Set())
                     }}
                     aria-label="取消选择"
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                    className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </button>

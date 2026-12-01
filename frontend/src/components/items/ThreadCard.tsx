@@ -27,7 +27,8 @@ const PLATFORM_NAMES: Record<string, string> = {
 }
 
 function PlatformBadge({ name }: { name: string }) {
-  const label = PLATFORM_NAMES[name] ?? name
+  // 平台名来自任务/爬取数据：`constructor`/`__proto__` 会沿原型链取到函数
+  const label = Object.hasOwn(PLATFORM_NAMES, name) ? PLATFORM_NAMES[name] : name
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
       <Rss className="h-3 w-3" />
@@ -78,7 +79,7 @@ function MomentumBadge({ delta, previous }: { delta?: number; previous?: number 
   const isNew = (previous ?? 0) < 0.05 && rising
   return (
     <span
-      className={clsx('inline-flex items-center', rising ? 'text-orange-600' : 'text-gray-400')}
+      className={clsx('inline-flex items-center', rising ? 'text-orange-600' : 'text-gray-500')}
       title={
         isNew
           ? '24 小时内新出现的热点'
@@ -128,14 +129,14 @@ function ThreadStatsBand({ stats }: { stats: ThreadStats }) {
           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-white ring-1 ring-gray-200 text-gray-600"
           title="覆盖的平台数量；跨平台共识越多，事件可信度越高"
         >
-          <Globe className="h-3 w-3 text-gray-400" aria-hidden="true" />
+          <Globe className="h-3 w-3 text-gray-500" aria-hidden="true" />
           {stats.platform_count} 平台
         </span>
         <span
           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-white ring-1 ring-gray-200 text-gray-600"
           title="最近 24 小时新聚合的报道数"
         >
-          <TrendingUp className="h-3 w-3 text-gray-400" aria-hidden="true" />
+          <TrendingUp className="h-3 w-3 text-gray-500" aria-hidden="true" />
           24h 新增 {stats.recent_24h_count}
         </span>
         {confidence && (
@@ -177,17 +178,17 @@ function RelatedThreadsBand({ threadId, relations }: { threadId: string; relatio
       <div className="flex items-center gap-1.5 text-xs font-medium text-sky-700 mb-1.5">
         <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
         同一故事线 · {relations.length} 个关联事件
-        <span className="font-normal text-gray-400">相似但未被聚合为同一事件</span>
+        <span className="font-normal text-gray-500">相似但未被聚合为同一事件</span>
       </div>
       <div className="space-y-1.5">
         {relations.map((rel) => (
           <div key={rel.id} className="flex items-center gap-2 text-xs">
-            <Link2 className="h-3 w-3 shrink-0 text-gray-400" aria-hidden="true" />
+            <Link2 className="h-3 w-3 shrink-0 text-gray-500" aria-hidden="true" />
             <span className="flex-1 min-w-0 truncate text-gray-700" title={rel.title}>
               {rel.title}
             </span>
             <span
-              className="shrink-0 text-gray-400"
+              className="shrink-0 text-gray-500"
               title={rel.source === 'split' ? '人工拆分出的关联' : '聚类时评分接近合并阈值但未达标的关联'}
             >
               {rel.item_count} 条 · 相似度 {Math.round(rel.similarity * 100)}%
@@ -196,7 +197,7 @@ function RelatedThreadsBand({ threadId, relations }: { threadId: string; relatio
               type="button"
               onClick={(e) => { e.stopPropagation(); setPendingUnlink(rel) }}
               disabled={unlinkMutation.isPending}
-              className="shrink-0 p-1 rounded text-gray-400 hover:text-red-500 hover:bg-white/70 transition-colors"
+              className="shrink-0 p-1 rounded text-gray-500 hover:text-red-500 hover:bg-white/70 transition-colors"
               aria-label={`解除与「${rel.title}」的关联`}
             >
               <X className="h-3 w-3" aria-hidden="true" />
@@ -305,7 +306,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
         )}
       >
         {/* Expand/collapse chevron */}
-        <span className="text-gray-400 shrink-0">
+        <span className="text-gray-500 shrink-0">
           {expanded
             ? <ChevronDown className="h-5 w-5" />
             : <ChevronRight className="h-5 w-5" />
@@ -325,7 +326,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
             <Link
               to={`/opportunities?thread=${thread.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-0.5 text-xs text-gray-400 hover:text-amber-600"
+              className="inline-flex items-center gap-0.5 text-xs text-gray-500 hover:text-amber-600"
               title="把这个热点加入机会板"
             >
               <Lightbulb className="h-3 w-3" />
@@ -338,7 +339,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
               <PlatformBadge key={p} name={p} />
             ))}
             {(thread.platforms?.length || 0) > 5 && (
-              <span className="text-xs text-gray-400">+{(thread.platforms?.length || 0) - 5}</span>
+              <span className="text-xs text-gray-500">+{(thread.platforms?.length || 0) - 5}</span>
             )}
           </div>
         </div>
@@ -368,7 +369,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
             )}
             <span>{thread.item_count} 条</span>
           </div>
-          <div className="text-xs text-gray-400 mt-0.5">{timeSpanText}</div>
+          <div className="text-xs text-gray-500 mt-0.5">{timeSpanText}</div>
         </div>
       </button>
 
@@ -393,7 +394,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                 <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 mb-1">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   AI 综述
-                  <span className="font-normal text-gray-400">· 由 AI 生成，可能存在误差</span>
+                  <span className="font-normal text-gray-500">· 由 AI 生成，可能存在误差</span>
                   {digestStale && (
                     <button
                       type="button"
@@ -422,7 +423,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   {digestMutation.isPending ? '生成中…' : '生成 AI 综述'}
                 </button>
-                <span className="text-xs text-gray-400 ml-2">由 AI 生成，可能存在误差</span>
+                <span className="text-xs text-gray-500 ml-2">由 AI 生成，可能存在误差</span>
               </div>
             )}
             {details?.stats && <ThreadStatsBand stats={details.stats} />}
@@ -437,7 +438,7 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs text-gray-400">{item.task_name}</span>
+                          <span className="text-xs text-gray-500">{item.task_name}</span>
                           {!item.is_read && (
                             <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-500" />
                           )}
@@ -475,11 +476,11 @@ export function ThreadCard({ thread, defaultExpanded = false }: ThreadCardProps)
                           <Star
                             className={clsx(
                               'h-4 w-4',
-                              item.is_starred ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300',
+                              item.is_starred ? 'text-yellow-400 fill-yellow-400' : 'text-gray-500',
                             )}
                           />
                         </button>
-                        <span className="text-xs text-gray-400" title={formatDateTime(item.published_at || item.fetched_at)}>
+                        <span className="text-xs text-gray-500" title={formatDateTime(item.published_at || item.fetched_at)}>
                           {formatDistanceToNow(item.published_at || item.fetched_at)}
                         </span>
                       </div>

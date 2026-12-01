@@ -62,7 +62,9 @@ export const queryKeys = {
   // ── Recommendations ────────────────────────────────────
   recommendations: {
     all: ['recommendations'] as const,
-    home: () => ['recommendations', 'home'] as const,
+    // limit 进入 key：仪表盘（10）与推荐页（20）是两份不同长度的数据，
+    // 共用常量 key 会让列表长度取决于导航顺序
+    home: (limit: number) => ['recommendations', 'home', limit] as const,
     topics: () => ['recommendations', 'topics'] as const,
     affinities: () => ['recommendations', 'affinities'] as const,
   },

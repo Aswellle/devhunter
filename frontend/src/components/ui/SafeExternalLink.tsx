@@ -12,13 +12,14 @@
  * className 维持视觉一致，不转发 onClick：点击一段打不开的文本
  * 不应触发「标记已读/记录交互」这类为导航准备的副作用。
  */
-import type { MouseEventHandler, ReactNode } from 'react'
+import type { CSSProperties, MouseEventHandler, ReactNode } from 'react'
 import { isSafeExternalUrl } from '../../utils/url'
 
 interface SafeExternalLinkProps {
   /** 爬取来源的 URL（不可信，仅放行 http(s)） */
   href: string | null | undefined
   className?: string
+  style?: CSSProperties
   onClick?: MouseEventHandler<HTMLElement>
   'aria-label'?: string
   title?: string
