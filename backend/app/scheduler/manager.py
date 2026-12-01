@@ -217,31 +217,6 @@ class SchedulerManager:
                 # Job 不存在则新增
                 self._add_job(task_id, cron_expression)
 
-    def trigger_now(self, task_id: str) -> None:
-        """
-        立即触发一次执行（手动触发）。
-
-        C7: 此 job 使用独立 id（f"{task_id}_manual"），不能复用 task_id ——
-        那是常规调度 job 的 id，若替换会连带覆盖其 CronTrigger，导致后续
-        定时执行永久失效。因此 APScheduler 的 max_instances=1（按 job id
-        生效）不会覆盖"定时执行"与"手动触发"之间的并发场景；真正的互斥保护
-        是 jobs.py 中基于 task_id 的进程内锁（acquire_task_lock /
-        is_task_running），该锁与 job id 无关，对两种触发方式都有效。
-        """
-        from app.scheduler.jobs import execute_task
-        from apscheduler.triggers.date import DateTrigger
-        from datetime import datetime, timezone, timedelta
-
-        run_at = datetime.now(timezone.utc) + timedelta(seconds=1)
-        with self._lock:
-            self._scheduler.add_job(
-                execute_task,
-                trigger=DateTrigger(run_date=run_at),
-                args=[task_id],
-                id=f"{task_id}_manual",
-                replace_existing=True,
-            )
-        logger.info("Manual trigger queued for task %s", task_id)
 
     def reconcile(self) -> dict:
         """

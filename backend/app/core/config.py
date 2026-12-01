@@ -33,7 +33,6 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production"] = "development"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
-    app_debug: bool = False
 
     # ── 数据库 ──────────────────────────────────
     db_path: str = "data/devhunter.db"
