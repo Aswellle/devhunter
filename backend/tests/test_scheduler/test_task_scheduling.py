@@ -36,6 +36,8 @@ class _FakeScheduler:
 def fake_scheduler(monkeypatch):
     fake = _FakeScheduler()
     monkeypatch.setattr("app.services.task_service.scheduler_manager", fake)
+    # 共享测试库累积的任务可能已达全局上限，本文件只验证调度注册语义
+    monkeypatch.setattr("app.services.task_service.MAX_TASKS_LIMIT", 10**6)
     return fake
 
 
