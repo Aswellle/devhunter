@@ -86,6 +86,19 @@ class TestRuleApi:
         }, headers=_auth())
         assert resp.status_code == 400
 
+    def test_update_rule_rejects_unknown_channel(self):
+        """更新路径与创建路径同权：未知 channel 必须是 400 而不是 FK 500。"""
+        channel = _channel().json()
+        created = client.post("/api/notifications/rules", json={
+            "name": "Rust 追踪", "trigger_type": "keyword",
+            "config": {"keywords": ["rust"]}, "channel_id": channel["id"],
+        }, headers=_auth())
+        rule = created.json()
+
+        resp = client.patch(f"/api/notifications/rules/{rule['id']}",
+                            json={"channel_id": "missing"}, headers=_auth())
+        assert resp.status_code == 400
+
     def test_rule_crud_roundtrip(self):
         channel = _channel().json()
         created = client.post("/api/notifications/rules", json={

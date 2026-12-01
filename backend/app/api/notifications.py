@@ -99,6 +99,10 @@ def create_rule(body: RuleCreate, _: str = Depends(require_auth)):
 
 @router.patch("/rules/{rule_id}")
 def update_rule(rule_id: str, body: RuleUpdate, _: str = Depends(require_auth)):
+    # 与创建路径保持一致：目标是外键列，未知 channel 直接 400，
+    # 不要让 sqlite3.IntegrityError 冒成 500。
+    if body.channel_id is not None and not notif_repo.get_channel(body.channel_id):
+        raise HTTPException(status_code=400, detail="Channel not found")
     updated = notif_repo.update_rule(rule_id, body.model_dump(exclude_none=True))
     if not updated:
         raise HTTPException(status_code=404, detail="Rule not found")
