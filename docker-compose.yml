@@ -27,8 +27,9 @@ services:
       # uvicorn 0.42 默认 forwarded_allow_ips='127.0.0.1'，而 nginx 容器的
       # bridge 地址不是 loopback——不设置此变量时 request.client.host 始终
       # 是 nginx 地址，登录限流和锁定对全部外部调用者共享一个桶。
-      # 后端仅 expose 在 Docker 内部网络，此网络上的唯一 peer 就是 nginx。
-      FORWARDED_ALLOW_IPS: "*"
+      # 只信任 compose 固定子网（唯一 peer 是 nginx）：'*' 会让 uvicorn
+      # 采信客户端自带的 X-Forwarded-For，限流/锁定的键可被伪造。
+      FORWARDED_ALLOW_IPS: "172.28.0.0/24"
       # 浏览器可见的前端 origin。自定义域名部署时，在仓库根目录 .env（或
       # shell 环境）设置 CORS_ORIGINS=https://你的域名,https://其他域名 ——
       # 同源 Nginx 反代下默认值即可工作，但直接以域名跨域访问 API 时必须
@@ -65,3 +66,12 @@ services:
 volumes:
   devhunter_data:
     driver: local
+
+networks:
+  # 固定子网：FORWARDED_ALLOW_IPS 按网段信任，动态子网会导致生产环境
+  # 不匹配——uvicorn 会把 nginx 的转发地址当成客户端地址
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
