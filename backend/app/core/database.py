@@ -174,35 +174,47 @@ def init_database() -> None:
                 continue
             logger.info("Running migration: %s", sql_file.name)
             sql = sql_file.read_text(encoding="utf-8")
-            for stmt in _split_sql_statements(sql):
-                # D10: ALTER TABLE ADD COLUMN idempotency checked properly
-                # via PRAGMA table_info instead of relying on the generic
-                # OperationalError string-match fallback below — that
-                # fallback matches on the substring "duplicate" in the
-                # lowercased error message, which is exactly SQLite's
-                # current wording ("duplicate column name: X") but is not
-                # a stable contract; a future SQLite version could reword
-                # it and this pre-check keeps ADD COLUMN safe regardless.
-                add_col_match = _ADD_COLUMN_RE.match(stmt.strip())
-                if add_col_match:
-                    table, column = add_col_match.group(1), add_col_match.group(2)
-                    if _column_exists(conn, table, column):
-                        logger.debug("Column %s.%s already exists, skip", table, column)
-                        continue
-                try:
-                    conn.execute(stmt)
-                except sqlite3.OperationalError as e:
-                    err_msg = str(e).lower()
-                    if "already exists" in err_msg or "duplicate" in err_msg:
-                        logger.debug("Already exists, skip: %.80s", stmt[:80])
-                    else:
-                        logger.error("Migration error (%s): %s\n%.200s",
-                                     sql_file.name, e, stmt)
-                        raise
+            # 每个迁移文件一个事务：重建型迁移（006/008/015/018）把
+            # DROP/RENAME 与数据搬迁拆成多条语句，逐条自动提交时进程中断
+            # 会留下无法收敛的半迁移状态。DDL 在 SQLite 中可回滚，整文件
+            # 提交前不推进 user_version，失败则整体回滚到迁移前。
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                for stmt in _split_sql_statements(sql):
+                    # D10: ALTER TABLE ADD COLUMN idempotency checked properly
+                    # via PRAGMA table_info instead of relying on the generic
+                    # OperationalError string-match fallback below — that
+                    # fallback matches on the substring "duplicate" in the
+                    # lowercased error message, which is exactly SQLite's
+                    # current wording ("duplicate column name: X") but is not
+                    # a stable contract; a future SQLite version could reword
+                    # it and this pre-check keeps ADD COLUMN safe regardless.
+                    add_col_match = _ADD_COLUMN_RE.match(stmt.strip())
+                    if add_col_match:
+                        table, column = add_col_match.group(1), add_col_match.group(2)
+                        if _column_exists(conn, table, column):
+                            logger.debug("Column %s.%s already exists, skip", table, column)
+                            continue
+                    try:
+                        conn.execute(stmt)
+                    except sqlite3.OperationalError as e:
+                        err_msg = str(e).lower()
+                        if "already exists" in err_msg or "duplicate" in err_msg:
+                            logger.debug("Already exists, skip: %.80s", stmt[:80])
+                        else:
+                            logger.error("Migration error (%s): %s\n%.200s",
+                                         sql_file.name, e, stmt)
+                            raise
+                if version is not None:
+                    # PRAGMA 不支持参数绑定；version 来自 \d+ 前缀解析，可安全内插。
+                    # 与文件内语句同事务：提交成功才真正推进游标。
+                    conn.execute(f"PRAGMA user_version = {version}")
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
             applied_count += 1
             if version is not None:
-                # PRAGMA 不支持参数绑定；version 来自 \d+ 前缀解析，可安全内插
-                conn.execute(f"PRAGMA user_version = {version}")
                 applied_version = version
     finally:
         conn.close()

@@ -129,3 +129,43 @@ def test_only_new_migrations_run_on_existing_db(tmp_path, monkeypatch):
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
     finally:
         conn.close()
+
+
+class TestMigrationFileAtomicity:
+    """单个迁移文件必须整体成功或整体回滚。"""
+
+    def test_failed_file_rolls_back_and_keeps_cursor(self, tmp_path, monkeypatch):
+        from app.core import database
+
+        migdir = tmp_path / "migrations"
+        migdir.mkdir()
+        (migdir / "001_ok.sql").write_text(
+            "CREATE TABLE t1 (id INTEGER PRIMARY KEY);", encoding="utf-8",
+        )
+        monkeypatch.setattr(database, "MIGRATIONS_DIR", migdir)
+        path = str(tmp_path / "atomic.db")
+        monkeypatch.setattr(config.settings, "db_path", path)
+
+        init_database()
+
+        (migdir / "002_bad.sql").write_text(
+            "CREATE TABLE t2 (id INTEGER PRIMARY KEY);\n"
+            "INSERT INTO t2 (id) VALUES (1);\n"
+            "INSERT INTO missing_table (id) VALUES (1);\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(sqlite3.OperationalError):
+            init_database()
+
+        conn = sqlite3.connect(path)
+        try:
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+            names = {
+                r[0] for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+        finally:
+            conn.close()
+        # 文件内已执行的两条语句必须一起回滚
+        assert "t2" not in names
