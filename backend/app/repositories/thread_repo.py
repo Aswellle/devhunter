@@ -922,6 +922,33 @@ class ThreadRepository:
             result.append(d)
         return result
 
+    def list_manual_decisions(self, limit: int = 5000) -> list[dict[str, Any]]:
+        """全部人工决策（含已标记重放），按创建时间正序。
+
+        重建每次都会清空并重算投影，人工纠错必须在**每一次**重建后重放；
+        只消费 replayed_at IS NULL 会让纠错在第二次重建时被算法覆盖。
+        """
+        with get_db() as conn:
+            rows = conn.execute(
+                """SELECT * FROM thread_manual_decisions
+                   ORDER BY created_at ASC, id ASC
+                   LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        result: list[dict[str, Any]] = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["item_ids"] = json.loads(d["item_ids"])
+            except Exception:
+                d["item_ids"] = []
+            try:
+                d["payload"] = json.loads(d["payload_json"])
+            except Exception:
+                d["payload"] = {}
+            result.append(d)
+        return result
+
     def mark_manual_decision_replayed(self, decision_id: str) -> None:
         with get_db() as conn:
             conn.execute(

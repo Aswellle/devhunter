@@ -106,6 +106,20 @@ class TestSplitDecisionReplay:
         # 聚类归属由算法决定，受共享测试库其他相似条目影响，不在此断言）
         assert _thread_of(a3) != _thread_of(a1), "拆分决策重建后必须仍然成立"
 
+    def test_manual_split_survives_repeated_rebuilds(self):
+        """第二次重建也必须重放：旧实现只消费 replayed_at IS NULL，
+        首次重建后决策被标记，第二次重建即被人为遗忘。"""
+        a1, a2, a3 = _seed_items(["alpha topic", "alpha issue", "alpha problem"])
+        t = thread_service.aggregate_items([a1, a2, a3])["id"]
+
+        split = thread_service.split_thread(t, [a3])
+        assert split is not None
+
+        thread_service.recompute_all_threads()
+        thread_service.recompute_all_threads()
+
+        assert _thread_of(a3) != _thread_of(a1), "第二次重建不得撤销人工拆分"
+
 
 class TestSplitReplayAnchorsOnKeptMembers:
     def test_replay_splits_from_any_kept_member_thread(self):

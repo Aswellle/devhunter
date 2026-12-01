@@ -213,14 +213,15 @@ class ThreadService:
         - split：保留侧任一成员所在 Thread 若又包含被移出条目，重新拆分；
         - reject_merge：两侧分属不同 Thread 时按当前 ID 重新登记仲裁。
         单条决策失败只记日志（其余决策继续），决策永不静默丢失——
-        失败/未处理的决策保持待重放状态，下次重建自动补试。"""
+        失败保留待重放状态，已成功的决策也会在下次重建继续重放：
+        重建每次都重算投影，只重放一次等于第二次重建时放弃人工纠正。"""
         from app.threads.split import thread_splitter
 
-        pending = thread_repo.list_pending_manual_decisions()
-        if not pending:
+        decisions = thread_repo.list_manual_decisions()
+        if not decisions:
             return 0
         applied = 0
-        for decision in pending:
+        for decision in decisions:
             try:
                 dtype = decision["decision_type"]
                 anchors = decision.get("item_ids") or []
@@ -245,8 +246,8 @@ class ThreadService:
                     decision.get("decision_type"),
                     str(decision.get("id"))[:8], e,
                 )
-        if pending:
-            logger.info("Manual decision replay: %d/%d applied", applied, len(pending))
+        if decisions:
+            logger.info("Manual decision replay: %d/%d applied", applied, len(decisions))
         return applied
 
     @staticmethod
