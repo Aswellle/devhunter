@@ -34,7 +34,17 @@ class _TokenRedactionFilter(logging.Filter):
     def _redact(value):
         if isinstance(value, str):
             return _TOKEN_QUERY_RE.sub(lambda m: m.group(1) + "***", value)
-        return value
+        if isinstance(value, (bytes, bytearray)):
+            return value
+        # URL 等非 str 对象（logger.exception(..., request.url)）在格式化前
+        # 仍是对象，过滤器必须按其字符串形式检查，否则令牌会原样落日志。
+        try:
+            text = str(value)
+        except Exception:
+            return value
+        redacted = _TOKEN_QUERY_RE.sub(lambda m: m.group(1) + "***", text)
+        # 无令牌时保留原对象，避免把 %d 之类的非字符串参数提前转成 str。
+        return redacted if redacted != text else value
 
     def filter(self, record: logging.LogRecord) -> bool:
         record.msg = self._redact(record.msg)
@@ -62,7 +72,11 @@ class JSONFormatter(logging.Formatter):
         # 注入上下文字段（task_id, execution_id, request_id 等）
         for key in ("task_id", "execution_id", "request_id", "url"):
             if hasattr(record, key):
-                log_data[key] = getattr(record, key)
+                value = getattr(record, key)
+                # extra={"url": "...?token=..."} 同样不得落盘
+                if isinstance(value, str):
+                    value = _TokenRedactionFilter._redact(value)
+                log_data[key] = value
 
         if record.exc_info:
             log_data["exc_info"] = traceback.format_exception(*record.exc_info)
