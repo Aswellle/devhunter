@@ -97,13 +97,15 @@ class TestRuleApi:
         channel = _channel().json()
         created = client.post("/api/notifications/rules", json={
             "name": "Rust 追踪", "trigger_type": "keyword",
-            "config": {"keywords": ["rust"]}, "channel_id": channel["id"],
+            "config": {"keywords": [f"kw{uuid.uuid4().hex[:8]}"]},
+            "channel_id": channel["id"],
         }, headers=_auth())
         rule = created.json()
 
         resp = client.patch(f"/api/notifications/rules/{rule['id']}",
                             json={"channel_id": "missing"}, headers=_auth())
         assert resp.status_code == 400
+        client.delete(f"/api/notifications/rules/{rule['id']}", headers=_auth())
 
     def test_rule_crud_roundtrip(self):
         channel = _channel().json()
@@ -274,6 +276,7 @@ class TestDeliveryStatusGuards:
         deliveries = client.get("/api/notifications/deliveries", headers=_auth()).json()
         mine = [d for d in deliveries if d["rule_id"] == rule["id"]]
         assert mine and mine[0]["status"] == "failed"
+        client.delete(f"/api/notifications/rules/{rule['id']}", headers=_auth())
 
     def test_sent_delivery_cannot_be_reset_for_retry(self):
         from app.notifications import repo as notif_repo
@@ -297,3 +300,4 @@ class TestDeliveryStatusGuards:
         retried = client.post(
             f"/api/notifications/deliveries/{delivery_id}/retry", headers=_auth())
         assert retried.status_code == 404
+        client.delete(f"/api/notifications/rules/{rule['id']}", headers=_auth())
