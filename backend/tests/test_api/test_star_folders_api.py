@@ -175,3 +175,40 @@ class TestStarFoldersAPI:
 
     def test_requires_auth(self):
         assert client.get("/api/star-folders").status_code == 401
+
+
+class TestFolderResponseCounts:
+    def test_create_and_rename_return_real_item_count(self):
+        task_id = _task_id()
+        item_ids = _insert_starred(task_id, 2)
+        name = f"计数 {uuid.uuid4().hex[:6]}"
+
+        created = client.post("/api/star-folders", json={"name": name},
+                              headers=_auth_headers())
+        assert created.status_code == 201
+        folder_id = created.json()["id"]
+
+        client.patch("/api/star-folders/assign",
+                     json={"item_ids": item_ids, "folder_id": folder_id},
+                     headers=_auth_headers())
+
+        renamed = client.patch(f"/api/star-folders/{folder_id}",
+                               json={"name": f"{name} 改"},
+                               headers=_auth_headers())
+        assert renamed.status_code == 200
+        assert renamed.json()["item_count"] == 2, "重命名响应不能回落成 0"
+
+    def test_duplicate_race_maps_to_conflict(self, monkeypatch):
+        """预检通过但 INSERT 撞唯一索引时必须 409，而不是未处理的 500。"""
+        from app.repositories import star_folder_repo as repo_module
+
+        name = f"竞态 {uuid.uuid4().hex[:6]}"
+        first = client.post("/api/star-folders", json={"name": name},
+                            headers=_auth_headers())
+        assert first.status_code == 201
+
+        monkeypatch.setattr(repo_module.star_folder_repo, "get_by_name",
+                            lambda _name: None)
+        second = client.post("/api/star-folders", json={"name": name},
+                             headers=_auth_headers())
+        assert second.status_code == 409

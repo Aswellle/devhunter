@@ -62,6 +62,23 @@ class StarFolderRepository:
             ).fetchone()
         return _row_to_dict(row) if row else None
 
+    def get_with_count(self, folder_id: str) -> dict[str, Any] | None:
+        """单个文件夹 + 收藏数（创建/重命名响应与列表同形）。"""
+        with get_db() as conn:
+            row = conn.execute(
+                """
+                SELECT f.id, f.name, f.created_at, f.updated_at,
+                       COUNT(i.id) AS item_count
+                FROM star_folders f
+                LEFT JOIN items i
+                       ON i.star_folder_id = f.id AND i.is_starred = 1
+                WHERE f.id = ?
+                GROUP BY f.id
+                """,
+                (folder_id,),
+            ).fetchone()
+        return _row_to_dict(row) if row else None
+
     def get_by_name(self, name: str) -> dict[str, Any] | None:
         with get_db() as conn:
             row = conn.execute(

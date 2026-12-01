@@ -3,6 +3,7 @@ app/services/star_folder_service.py
 收藏分组（文件夹）业务层：命名校验、重名冲突与归属调整。
 """
 import logging
+import sqlite3
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.repositories.star_folder_repo import star_folder_repo
@@ -37,7 +38,13 @@ class StarFolderService:
         existing = star_folder_repo.get_by_name(normalized)
         if existing:
             raise ConflictError("已存在同名文件夹")
-        return star_folder_repo.create(normalized)
+        # 预检与 INSERT 是两条语句，并发创建会撞 COLLATE NOCASE 唯一索引；
+        # 唯一约束的失败必须映射为 409，而不是未处理的 500
+        try:
+            created = star_folder_repo.create(normalized)
+        except sqlite3.IntegrityError as e:
+            raise ConflictError("已存在同名文件夹") from e
+        return star_folder_repo.get_with_count(created["id"]) or created
 
     def rename_folder(self, folder_id: str, name: str) -> dict:
         folder = star_folder_repo.get(folder_id)
@@ -47,10 +54,13 @@ class StarFolderService:
         existing = star_folder_repo.get_by_name(normalized)
         if existing and existing["id"] != folder_id:
             raise ConflictError("已存在同名文件夹")
-        updated = star_folder_repo.rename(folder_id, normalized)
+        try:
+            updated = star_folder_repo.rename(folder_id, normalized)
+        except sqlite3.IntegrityError as e:
+            raise ConflictError("已存在同名文件夹") from e
         if not updated:
             raise NotFoundError("文件夹不存在")
-        return updated
+        return star_folder_repo.get_with_count(folder_id) or updated
 
     def delete_folder(self, folder_id: str) -> bool:
         if not star_folder_repo.get(folder_id):
