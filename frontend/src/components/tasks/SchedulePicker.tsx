@@ -13,11 +13,13 @@ interface SchedulePickerProps {
   /** 当前 Cron 表达式（UTC，后端求值口径） */
   value: string
   onChange: (cron: string) => void
+  /** 外部校验失败的提示元素 id（与输入框 aria-describedby 绑定） */
+  errorId?: string
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
+export function SchedulePicker({ value, onChange, errorId }: SchedulePickerProps) {
   const schedule = parseSchedule(value)
   const tz = localTimeZoneLabel()
   const isCustom = schedule.mode === 'custom'
@@ -120,9 +122,10 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
             value={schedule.custom}
             onChange={(e) => update({ custom: e.target.value })}
             aria-invalid={customInvalid}
+            aria-describedby={customInvalid ? errorId : undefined}
           />
           {customInvalid && (
-            <p className="text-xs text-red-500 mt-1">Cron 需要 5 段，例如 0 1 * * *</p>
+            <p id={errorId} className="text-xs text-red-500 mt-1">Cron 需要 5 段，例如 0 1 * * *</p>
           )}
         </div>
       )}
@@ -132,7 +135,7 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
         运行频率：<span className="text-gray-700">{describeCron(value)}</span>
         <span className="mx-1.5 text-gray-300">·</span>
         保存为 Cron <code className="font-mono text-gray-700">{value || '—'}</code>
-        <span className="text-gray-400">（服务器按 UTC 调度）</span>
+        <span className="text-gray-500">（服务器按 UTC 调度）</span>
       </p>
     </div>
   )

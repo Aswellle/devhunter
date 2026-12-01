@@ -326,13 +326,14 @@ export function SourceWizard({ onClose, onCreated }: SourceWizardProps) {
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="wizard-source-url">
                   网站 URL
                 </label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <input
+                      id="wizard-source-url"
                       type="text"
                       inputMode="url"
                       value={url}
@@ -478,10 +479,11 @@ export function SourceWizard({ onClose, onCreated }: SourceWizardProps) {
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="wizard-task-name">
                   任务名称
                 </label>
                 <input
+                  id="wizard-task-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}

@@ -19,17 +19,22 @@ export function LoginPage() {
   usePageTitle('登录')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const { login } = useAuthStore()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    setError('')
     try {
       await login(password)
       navigate('/')
     } catch (err) {
-      toast.error(loginErrorMessage(err))
+      const message = loginErrorMessage(err)
+      // toast 是瞬时的；错误必须同时绑定到输入框（aria-invalid/describedby）
+      setError(message)
+      toast.error(message)
       setPassword('')
     } finally {
       setLoading(false)
@@ -49,7 +54,7 @@ export function LoginPage() {
             </svg>
             <span className="text-white font-bold text-xl">DevHunter</span>
           </div>
-          <p className="text-gray-400 text-sm leading-relaxed">
+          <p className="text-gray-500 text-sm leading-relaxed">
             全网内容聚合与智能推荐平台<br/>
             自动抓取、聚合、推荐多源内容
           </p>
@@ -58,7 +63,7 @@ export function LoginPage() {
         {/* Feature highlights */}
         <div className="space-y-4">
           {[
-            { label: '多源聚合', desc: '25 个预设模板，多平台覆盖' },
+            { label: '多源聚合', desc: '33 个预设模板，多平台覆盖' },
             { label: '智能聚类', desc: '多因素聚合，事件追踪' },
             { label: '自适应推荐', desc: '越用越懂你的推荐' },
           ].map((f) => (
@@ -90,8 +95,8 @@ export function LoginPage() {
             <span className="text-white font-bold text-lg">DevHunter</span>
           </div>
 
-          <h2 className="text-white text-xl font-bold mb-1">欢迎回来</h2>
-          <p className="text-gray-400 text-sm mb-8">请输入访问密码进入系统</p>
+          <h1 className="text-white text-xl font-bold mb-1">欢迎回来</h1>
+          <p className="text-gray-500 text-sm mb-8">请输入访问密码进入系统</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -106,9 +111,16 @@ export function LoginPage() {
                 placeholder="请输入访问密码"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'login-error' : undefined}
                 autoFocus
                 required
               />
+              {error && (
+                <p id="login-error" role="alert" className="mt-2 text-sm text-red-400">
+                  {error}
+                </p>
+              )}
             </div>
             <button
               type="submit"

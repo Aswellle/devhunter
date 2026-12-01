@@ -269,8 +269,9 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
 
           {/* 任务名称 */}
           <div>
-            <label className="label">任务名称 <span className="text-red-500">*</span></label>
+            <label className="label" htmlFor="task-name">任务名称 <span className="text-red-500">*</span></label>
             <input
+              id="task-name"
               className="input"
               placeholder="例：HN 前端需求监控"
               value={form.name}
@@ -282,8 +283,9 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
 
           {/* 目标 URL */}
           <div>
-            <label className="label">目标 URL <span className="text-red-500">*</span></label>
+            <label className="label" htmlFor="task-source-url">目标 URL <span className="text-red-500">*</span></label>
             <input
+              id="task-source-url"
               className="input font-mono text-xs"
               placeholder="https://news.ycombinator.com/"
               value={form.source_url}
@@ -305,8 +307,9 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
                 { key: 'selector_next_page', label: '下一页 Selector（可选，分页抓取）', required: false },
               ] as const).map(({ key, label, required }) => (
                 <div key={key}>
-                  <label className="text-xs text-gray-600 mb-1 block">{label}</label>
+                  <label className="text-xs text-gray-600 mb-1 block" htmlFor={`task-${key}`}>{label}</label>
                   <input
+                    id={`task-${key}`}
                     className="input font-mono text-xs"
                     placeholder=".class > a"
                     value={form[key] ?? ''}
@@ -320,14 +323,15 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
 
           {/* 关键词 */}
           <div>
-            <label className="label">关键词过滤（逗号分隔，留空 = 全量采集）</label>
+            <label className="label" htmlFor="task-keywords">关键词过滤（逗号分隔，留空 = 全量采集）</label>
             <input
+              id="task-keywords"
               className="input"
               placeholder="React, Python, hiring, 求职"
               value={keywordsInput}
               onChange={(e) => setKeywordsInput(e.target.value)}
             />
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               标题或摘要包含任意一个关键词的条目才会被保留
             </p>
           </div>
@@ -367,7 +371,7 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               只有讨论型来源的内容会进入「热点聚合」；选模板时会自动带入建议分类
             </p>
           </div>
@@ -378,9 +382,10 @@ export function TaskFormModal({ task, onClose }: TaskFormModalProps) {
             <SchedulePicker
               value={form.cron_expression}
               onChange={(cron) => set('cron_expression', cron)}
+              errorId="task-cron-error"
             />
             {cronInvalid && (
-              <p className="text-xs text-red-500 mt-1" role="alert">
+              <p id="task-cron-error" className="text-xs text-red-500 mt-1" role="alert">
                 Cron 表达式无效（需要 5 段），修正后才能提交
               </p>
             )}
