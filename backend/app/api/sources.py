@@ -215,9 +215,13 @@ def opml_import(
     skipped_duplicate = 0
     skipped_unsafe = 0
     errors: list[str] = []
+    from pydantic import ValidationError
+
+    from app.schemas.task import TaskCreate
+
     for entry in entries:
         url = entry["xml_url"]
-        if url in existing:
+        if not url or url in existing:
             skipped_duplicate += 1
             continue
         safe, reason = opml_module._validate_url_safe(url)
@@ -225,9 +229,20 @@ def opml_import(
             skipped_unsafe += 1
             errors.append(f"{url}: {reason}")
             continue
+        payload = opml_module.task_payloads([entry])[0]
         try:
-            task_service.create(opml_module.task_payloads([entry])[0])
+            # 与创建接口同权校验（URL/cron/长度/状态）：OPML 导入是另一条
+            # 写入路径，不校验就能绕过 TaskCreate 的全部约束
+            validated = TaskCreate(**payload).model_dump(exclude_none=True)
+            # TaskCreate 不含 status（创建接口默认 active）；OPML 导入必须
+            # 保持草稿语义，显式回填 paused
+            validated["status"] = payload.get("status", "paused")
+            task_service.create(validated)
+            # 同一次请求内重复的 URL 也必须去重
+            existing.add(url)
             created += 1
+        except ValidationError as e:
+            errors.append(f"{url}: {e.errors()[0].get('msg', 'invalid')}")
         except Exception as e:
             errors.append(f"{url}: {e}")
     return {

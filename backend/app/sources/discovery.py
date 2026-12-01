@@ -186,8 +186,19 @@ class URLDiscoverer:
                 "域名无法编码为合法主机名",
                 url=raw,
             )
-        # httpx 期望小写 ASCII 主机；fragment 永远不会发往服务器，直接去掉
-        netloc = host_ascii + (f":{parts.port}" if parts.port else "")
+        # httpx 期望小写 ASCII 主机；fragment 永远不会发往服务器，直接去掉。
+        # .port 是惰性解析：非数字端口（https://host:abc/）在这里抛
+        # ValueError，不处理会直接冒成 500
+        try:
+            port = parts.port
+        except ValueError:
+            return "", DiscoveryFailure(
+                FailureCode.INVALID_URL,
+                "URL 端口格式非法",
+                "端口必须是 1-65535 之间的数字",
+                url=raw,
+            )
+        netloc = host_ascii + (f":{port}" if port else "")
         normalized = urlunsplit((scheme, netloc, parts.path or "/", parts.query, ""))
         return normalized, None
 

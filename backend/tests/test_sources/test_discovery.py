@@ -93,3 +93,13 @@ class TestDiscoveryProducesEngineReadyConfig:
         assert result.list_selector == "json:items"
         assert result.title_selector == "title"
         assert result.link_selector == "url"
+
+
+def test_non_numeric_port_is_a_typed_failure_not_500():
+    """urlsplit(...).port 惰性解析：非法端口必须在归一化阶段分类返回。"""
+    from app.sources.discovery import FailureCode
+
+    normalized, failure = url_discoverer._normalize_url("https://example.com:abc/feed")
+    assert normalized == ""
+    assert failure is not None
+    assert failure.code == FailureCode.INVALID_URL

@@ -130,9 +130,16 @@ def _is_api_github_host(url: str) -> bool:
     from urllib.parse import urlparse
     try:
         parsed = urlparse(url)
+        port = parsed.port
     except ValueError:
         return False
-    return parsed.scheme == "https" and (parsed.hostname or "") == "api.github.com"
+    # 端口也必须是默认 443：api.github.com:444 同样是第三方拨号目标，
+    # 而 Bearer 凭据会被一并带过去
+    return (
+        parsed.scheme == "https"
+        and (parsed.hostname or "") == "api.github.com"
+        and port in (None, 443)
+    )
 
 
 def _next_link(link_header: str | None) -> str | None:

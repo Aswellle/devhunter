@@ -398,3 +398,12 @@ class TestPaginationHostBoundary:
         assert len(result.items) == 1, "第 1 页条目保留"
         assert all("evil.example.com" not in str(u) for u, _ in client.calls), \
             "不得向非 api.github.com 主机发起请求"
+
+
+def test_pagination_host_rejects_non_default_port():
+    """api.github.com:444 同样是第三方拨号目标，Bearer 会被一并带过去。"""
+    from app.sources.github_connector import _is_api_github_host
+
+    assert _is_api_github_host("https://api.github.com/repos/a/b/issues?page=2")
+    assert not _is_api_github_host("https://api.github.com:444/repos/a/b/issues")
+    assert not _is_api_github_host("http://api.github.com/repos/a/b/issues")
