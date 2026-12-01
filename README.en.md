@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/mark-dark.svg" />
-  <img src=".github/assets/brand/mark.svg" width="112" alt="DevHunter logo" />
-</picture>
+<img src=".github/assets/brand/devhunter-lockup-dark-preview.jpg" width="100%" alt="DevHunter — Intelligence Convergence" />
 
 # 🔍 DevHunter
 
@@ -19,11 +16,6 @@ Configure a crawl task once and DevHunter watches 28+ platforms for you — Hack
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
 [Quick Start](#quick-start) · [Highlights](#highlights) · [How It Works](#how-it-works) · [Sources](#supported-sources) · [**简体中文**](./README.md)
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/lockup-dark.svg" />
-  <img src=".github/assets/brand/lockup.svg" width="880" alt="DevHunter — Intelligence Convergence" />
-</picture>
 
 </div>
 

@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/mark-dark.svg" />
-  <img src=".github/assets/brand/mark.svg" width="112" alt="DevHunter logo" />
-</picture>
+<img src=".github/assets/brand/devhunter-lockup-dark-preview.jpg" width="100%" alt="DevHunter — Intelligence Convergence" />
 
 # 🔍 DevHunter
 
@@ -19,11 +16,6 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
 [快速启动](#快速启动) · [功能亮点](#功能亮点) · [工作原理](#工作原理) · [数据源](#支持的数据源) · [**English**](./README.en.md)
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/lockup-dark.svg" />
-  <img src=".github/assets/brand/lockup.svg" width="880" alt="DevHunter — Intelligence Convergence" />
-</picture>
 
 </div>
 
