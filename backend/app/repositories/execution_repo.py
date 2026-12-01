@@ -5,6 +5,7 @@ task_executions 表的数据访问层
 import logging
 import sqlite3
 import uuid
+from datetime import datetime, timezone
 from typing import Any
 
 from app.core.database import get_db
@@ -242,6 +243,9 @@ class ExecutionRepository:
         """
         R1: 进程重启恢复 — 将所有 'running' 记录标记为 'interrupted'。
         返回被恢复的记录数。
+
+        同时把这次中断计入任务统计：进程级故障此前只改执行行状态，
+        consecutive_failures 不动，三连败自动停用永远无法触发。
         """
         from app.execution.state import ExecutionState, can_transition
 
@@ -259,7 +263,6 @@ class ExecutionRepository:
                         "interrupted",
                         error_message="Process restarted during execution",
                     )
-                    recovered += 1
                 else:
                     # 直接更新状态（绕过状态机检查，因为 interrupted 可能不在允许列表中）
                     with get_db() as conn:
@@ -272,7 +275,6 @@ class ExecutionRepository:
                             """,
                             (exec_id,),
                         )
-                    recovered += 1
             except ValueError:
                 # 未知状态，直接更新
                 with get_db() as conn:
@@ -285,7 +287,21 @@ class ExecutionRepository:
                         """,
                         (exec_id,),
                     )
-                recovered += 1
+            recovered += 1
+            try:
+                from app.repositories.task_repo import task_repo
+                task_repo.update_execution_stats(
+                    row["task_id"],
+                    success=False,
+                    empty=False,
+                    executed_at=row.get("executed_at")
+                    or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                )
+            except Exception as e:
+                logger.warning(
+                    "Recovery: failed to update stats for task %s: %s",
+                    row.get("task_id"), e,
+                )
 
         if recovered:
             logger.info("Recovery: marked %d stale 'running' executions as interrupted", recovered)

@@ -115,6 +115,13 @@ def execute_task(
     })
 
     try:
+        if not preset_exec:
+            # 定时触发同样先落一条 'running' 占位行：进程在抓取过程中死亡
+            # 时，重启恢复只能看到 status='running' 的行，没有占位行就既
+            # 无 interrupted 记录也不会累计失败次数。
+            from app.repositories.execution_repo import execution_repo
+            execution_repo.create_running(exec_id, task_id, executed_at_iso)
+            preset_exec = True
         _run_task(task_id, exec_id, executed_at_iso, started_at, preset_exec=preset_exec)
     except Exception as e:
         # C6: 完整异常仅落盘日志，SSE/DB 只暴露清理后的通用消息，
