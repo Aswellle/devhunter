@@ -38,6 +38,15 @@ class ThreadMerger:
             return None
 
         with get_db() as conn:
+            # 0. 两个 Thread 都必须存在：缺失时静默 no-op 会让调用方以为
+            #    合并成功（旧实现对未知 id 返回 200）
+            for tid in (source_thread_id, target_thread_id):
+                if not conn.execute(
+                    "SELECT 1 FROM threads WHERE id = ?", (tid,)
+                ).fetchone():
+                    logger.warning("Thread not found for merge: %s", tid)
+                    return None
+
             # 1. 获取源 Thread 的所有 items
             source_items = conn.execute(
                 "SELECT item_id FROM thread_items WHERE thread_id = ?",
@@ -105,13 +114,31 @@ class ThreadMerger:
                 (source_thread_id, source_thread_id)
             )
 
-            # 5. 删除源 Thread
+            # 5. 人工纠错记录先迁移到目标，再删除源 Thread。
+            #    thread_overrides.target_thread_id 是无 ON DELETE 动作的外键，
+            #    仍指向 source 的行会让 DELETE 抛 FOREIGN KEY constraint failed，
+            #    整轮聚合并发失败；thread_id 侧虽有 CASCADE，但直接级联会
+            #    丢掉用户明确拒绝关联的证据。
+            conn.execute(
+                "UPDATE thread_overrides SET thread_id = ? WHERE thread_id = ?",
+                (target_thread_id, source_thread_id)
+            )
+            conn.execute(
+                "UPDATE thread_overrides SET target_thread_id = ? WHERE target_thread_id = ?",
+                (target_thread_id, source_thread_id)
+            )
+            conn.execute(
+                "DELETE FROM thread_overrides WHERE thread_id = ? AND target_thread_id = ?",
+                (target_thread_id, target_thread_id)
+            )
+
+            # 6. 删除源 Thread
             conn.execute(
                 "DELETE FROM threads WHERE id = ?",
                 (source_thread_id,)
             )
 
-            # 6. 更新目标 Thread 统计：复用仓储实现——platforms 来自
+            # 7. 更新目标 Thread 统计：复用仓储实现——platforms 来自
             #    items JOIN tasks（items 表没有 source_name 列，旧实现一旦
             #    被调用即 OperationalError），并同步 item_count 与最长标题
             from app.repositories.thread_repo import thread_repo
