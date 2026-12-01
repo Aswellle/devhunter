@@ -81,6 +81,12 @@ def cleanup_old_data() -> None:
             aged_cur = conn.execute(
                 "DELETE FROM execution_events WHERE created_at < ?", (event_cutoff,)
             )
+            # 通知投递记录同样按窗口滚动清理：payload 会带任务名/条目摘要，
+            # 不应无限期留存（任务与 Reddit 条目删除后依然保留）
+            delivery_cur = conn.execute(
+                "DELETE FROM notification_deliveries WHERE created_at < ?",
+                (event_cutoff,),
+            )
 
             # 与 deleted_at 的写入格式保持一致（ISO + T + Z），
             # 旧实现用 SQLite 的空格分隔比较，最多晚一天才命中

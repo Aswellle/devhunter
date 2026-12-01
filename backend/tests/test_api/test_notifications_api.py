@@ -6,14 +6,20 @@ tests/test_api/test_notifications_api.py
 以及 task 失败/部分成功经 jobs 触发 health 事件、keyword 触发。
 """
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.database import get_db
 from app.core.security import create_access_token
 from app.main import app
 
 client = TestClient(app)
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @pytest.fixture(autouse=True)
@@ -239,3 +245,55 @@ class TestJobTriggerIntegration:
         rows = notif_repo.list_deliveries_for_rule(rule_id)
         assert rows, "关键词命中的新条目必须入队通知"
         assert rows[0]["payload"]["item"]["title"].endswith(token)
+
+
+class TestDeliveryStatusGuards:
+    def test_redirect_is_recorded_as_failure(self, monkeypatch):
+        """follow_redirects=False：3xx 时目标没收到请求，不能记 sent。"""
+        from app.notifications import service as notif
+
+        class _Client:
+            def post(self, url, json=None, headers=None, timeout=None):
+                return type("R", (), {"status_code": 302})()
+
+        monkeypatch.setattr(notif, "get_http_client", lambda: _Client())
+        monkeypatch.setattr(notif, "_ssrf_check", lambda url: (True, ""))
+
+        channel = _channel().json()
+        rule = client.post("/api/notifications/rules", json={
+            "name": "重定向", "trigger_type": "keyword",
+            "config": {"keywords": [f"kw{uuid.uuid4().hex[:6]}"]},
+            "channel_id": channel["id"],
+        }, headers=_auth()).json()
+        notif.dispatch_keyword_items([
+            {"id": uuid.uuid4().hex, "title": rule["config"]["keywords"][0],
+             "url": "https://example.com/x"},
+        ])
+        client.post("/api/notifications/deliveries/run", headers=_auth())
+
+        deliveries = client.get("/api/notifications/deliveries", headers=_auth()).json()
+        mine = [d for d in deliveries if d["rule_id"] == rule["id"]]
+        assert mine and mine[0]["status"] == "failed"
+
+    def test_sent_delivery_cannot_be_reset_for_retry(self):
+        from app.notifications import repo as notif_repo
+
+        channel = _channel().json()
+        rule = client.post("/api/notifications/rules", json={
+            "name": "已发送", "trigger_type": "keyword",
+            "config": {"keywords": ["x"]}, "channel_id": channel["id"],
+        }, headers=_auth()).json()
+        with get_db() as conn:
+            delivery_id = str(uuid.uuid4())
+            conn.execute(
+                "INSERT INTO notification_deliveries"
+                " (id, rule_id, channel_id, event_key, payload_json, status, attempts, created_at)"
+                " VALUES (?, ?, ?, ?, '{}', 'sent', 1, ?)",
+                (delivery_id, rule["id"], channel["id"],
+                 f"evt-{uuid.uuid4().hex}", _now_iso()),
+            )
+
+        assert notif_repo.notification_repo.reset_for_retry(delivery_id) is False
+        retried = client.post(
+            f"/api/notifications/deliveries/{delivery_id}/retry", headers=_auth())
+        assert retried.status_code == 404

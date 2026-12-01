@@ -207,8 +207,10 @@ def _deliver_pending_locked(limit: int = 50) -> dict[str, int]:
                 headers={"Content-Type": "application/json"},
                 timeout=DELIVERY_TIMEOUT,
             )
-            if response.status_code >= 400:
-                # 只记录状态码：响应体/URL 可能含敏感信息
+            if not (200 <= response.status_code < 300):
+                # 只记录状态码：响应体/URL 可能含敏感信息。
+                # 3xx 也算失败：客户端 follow_redirects=False，跳转目标
+                # 根本没收到请求，记为 sent 是假成功。
                 _fail(delivery, f"HTTP {response.status_code}", stats)
                 continue
         except httpx.TimeoutException:

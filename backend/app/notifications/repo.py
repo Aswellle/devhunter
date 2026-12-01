@@ -249,10 +249,13 @@ class NotificationRepository:
             )
 
     def reset_for_retry(self, delivery_id: str) -> bool:
+        # 只有失败/dead 的记录可以重试：已 sent 的投递重放会重复通知，
+        # 正在 pending 的记录重置会打乱退避游标
         with get_db() as conn:
             cursor = conn.execute(
                 "UPDATE notification_deliveries SET status = 'pending', attempts = 0,"
-                " next_attempt_at = ?, last_error = NULL WHERE id = ?",
+                " next_attempt_at = ?, last_error = NULL"
+                " WHERE id = ? AND status IN ('failed', 'dead')",
                 (_now_iso(), delivery_id),
             )
         return cursor.rowcount > 0
