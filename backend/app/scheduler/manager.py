@@ -144,7 +144,7 @@ class SchedulerManager:
         # add/reschedule/remove 任一失败留下的漂移在这里收敛
         try:
             self._scheduler.add_job(
-                self.reconcile,
+                scheduler_reconcile_job,
                 trigger=IntervalTrigger(minutes=10, timezone=datetime.timezone.utc),
                 id="__system_scheduler_reconcile__",
                 replace_existing=True,
@@ -373,3 +373,15 @@ def _parse_cron_trigger(cron_expression: str) -> CronTrigger:
 
 # 全局单例
 scheduler_manager = SchedulerManager()
+
+
+def scheduler_reconcile_job() -> None:
+    """周期对账 Job 的模块级入口。
+
+    APScheduler 的 SQLAlchemyJobStore 会把 Job 的 func 连同绑定对象一起
+    pickle；直接注册 self.reconcile 会把整个 SchedulerManager（含
+    threading.Lock、已启动的调度器线程）写进 JobStore，序列化失败后任务
+    静默不存在。模块级函数只按名字序列化，可正常持久化与恢复。
+    """
+    scheduler_manager.reconcile()
+

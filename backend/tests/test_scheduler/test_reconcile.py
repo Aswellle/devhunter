@@ -163,3 +163,14 @@ class TestSchedulerApi:
         assert resp.status_code == 200
         body = resp.json()
         assert "added" in body and "removed" in body and "errors" in body
+
+
+class TestSystemJobRegistration:
+    def test_reconcile_job_is_picklable_module_function(self):
+        """注册的必须是模块级函数：绑定方法会把 manager/锁一起序列化。"""
+        import pickle
+
+        from app.scheduler.manager import scheduler_reconcile_job
+
+        assert pickle.loads(pickle.dumps(scheduler_reconcile_job)) is scheduler_reconcile_job
+        assert not hasattr(scheduler_reconcile_job, "__self__")
