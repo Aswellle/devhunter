@@ -314,3 +314,16 @@ class TestDwellDedup:
         rows = user_interaction_repo.get_item_interactions(item_id)
         dwells = [r for r in rows if r["interaction_type"] == "dwell"]
         assert len(dwells) == 2
+
+
+class TestDwellBounds:
+    def test_unrealistic_dwell_is_rejected(self):
+        """dwell 直接进入参与度因子，无上限时一次超大值就能把分数拉满。"""
+        task_id = _task_id()
+        item_id = _insert_item(task_id)
+        resp = client.post("/api/user-prefs/interactions", json={
+            "item_id": item_id,
+            "interaction_type": "dwell",
+            "dwell_seconds": 86401,
+        }, headers=_auth_headers())
+        assert resp.status_code == 422

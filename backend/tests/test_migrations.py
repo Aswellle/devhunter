@@ -169,3 +169,25 @@ class TestMigrationFileAtomicity:
             conn.close()
         # 文件内已执行的两条语句必须一起回滚
         assert "t2" not in names
+
+
+def test_fresh_database_weights_match_balanced_preset(tmp_path, monkeypatch):
+    """新库种子权重必须与打分引擎默认/balanced 预设一致。
+
+    旧种子 topic_match_weight=0.4 且缺 exploration_weight，新库的
+    preference_mode 恒为 null，前端无法显示当前模式。
+    """
+    path = str(tmp_path / "weights.db")
+    monkeypatch.setattr(config.settings, "db_path", path)
+    init_database()
+
+    conn = sqlite3.connect(path)
+    try:
+        weights = dict(conn.execute(
+            "SELECT key, value FROM recommendation_config"
+        ).fetchall())
+    finally:
+        conn.close()
+
+    assert weights["topic_match_weight"] == pytest.approx(0.35)
+    assert weights["exploration_weight"] == pytest.approx(0.05)

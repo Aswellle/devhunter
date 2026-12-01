@@ -57,12 +57,14 @@ CREATE TABLE IF NOT EXISTS recommendation_config (
     value REAL NOT NULL
 );
 
--- 默认参数
+-- 默认参数（与 services/recommendation_service.py DEFAULT_CONFIG 及
+-- balanced 模式预设一致；不一致会让新库的 preference_mode 恒为 null）
 INSERT OR IGNORE INTO recommendation_config (key, value) VALUES
-    ('topic_match_weight', 0.4),      -- 主题关键词匹配权重
+    ('topic_match_weight', 0.35),     -- 主题关键词匹配权重
     ('affinity_weight', 0.3),        -- 亲缘度权重
     ('recency_weight', 0.2),         -- 新鲜度权重
     ('engagement_weight', 0.1),      -- 总体参与度权重
+    ('exploration_weight', 0.05),    -- 探索发现权重
     ('min_score_threshold', 0.1),     -- 最低推荐阈值
     ('max_items', 20),               -- 最多返回推荐数量
     ('dwell_time_decay', 0.95),      -- 停留时间衰减系数（每小时）

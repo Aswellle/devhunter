@@ -35,7 +35,7 @@ class InteractionRecord(BaseModel):
     """记录用户交互"""
     item_id: str = Field(..., min_length=1)
     interaction_type: str = Field(..., pattern="^(view|click|dwell|star|share)$")
-    dwell_seconds: int | None = Field(default=None, ge=0)
+    dwell_seconds: int | None = Field(default=None, ge=0, le=86400)
 
 
 class InteractionResponse(BaseModel):
