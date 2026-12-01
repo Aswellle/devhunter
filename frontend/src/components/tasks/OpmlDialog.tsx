@@ -77,6 +77,11 @@ export function OpmlDialog({ onClose }: OpmlDialogProps) {
     try {
       const resp = await fetch('/api/sources/opml/export', { credentials: 'include' })
       if (!resp.ok) {
+        // 裸 fetch 不经过 axios 拦截器：401 必须手动触发会话过期流程
+        if (resp.status === 401) {
+          localStorage.removeItem('devhunter_auth')
+          window.dispatchEvent(new CustomEvent('devhunter:auth-expired'))
+        }
         setError(`导出失败（HTTP ${resp.status}）`)
         return
       }

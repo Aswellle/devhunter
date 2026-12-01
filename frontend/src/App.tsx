@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
 
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
-import { defaultMutationOptions } from './hooks/useOptimisticMutation'
+import { queryClient } from './api/queryClient'
 import { useAuthStore } from './stores/authStore'
 import { AppLayout } from './components/layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
@@ -40,17 +40,6 @@ function AuthExpiredHandler() {
   }, [location.pathname])
   return null
 }
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 30_000,
-    },
-    // 接入全局 mutation 默认值：网络错误重试 1 次、4xx 不重试
-    mutations: defaultMutationOptions.mutations,
-  },
-})
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthStore()

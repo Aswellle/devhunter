@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import { queryClient } from '../api/queryClient'
+
 // 前端仅使用 localStorage 记录"已登录"标记（避免 XSS 通过 localStorage 读取真实 Token）
 // 真正的 JWT 存储在后端设置的 httpOnly Cookie 中
 const _AUTH_FLAG = 'devhunter_auth'
@@ -24,6 +26,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     localStorage.removeItem(_AUTH_FLAG)
     set({ isAuthenticated: false })
+    // 清空服务端状态缓存：否则下一位登录者会先看到上一位的列表/推荐
+    // （staleTime 内不会重新请求）
+    queryClient.clear()
     // best-effort：让服务端清除 httpOnly cookie。未认证时该请求返回 401 属预期，静默忽略
     import('../api/auth')
       .then(({ authApi }) => authApi.logout())
