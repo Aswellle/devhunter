@@ -2,7 +2,6 @@ APScheduler==3.11.2
 pytz>=2024.1
 SQLAlchemy==2.0.48
 anyio==4.13.0
-bcrypt==5.0.0
 beautifulsoup4==4.14.3
 certifi==2026.2.25
 cffi==2.0.0
@@ -18,13 +17,11 @@ httpcore==1.0.9
 httpx==0.28.1
 idna==3.11
 mcp==1.26.0
-passlib==1.7.4
 pyasn1==0.6.3
 pydantic-settings==2.13.1
 pydantic==2.12.5
 pydantic_core==2.41.5
 python-jose==3.5.0
-python-multipart==0.0.22
 rsa==4.9.1
 six==1.17.0
 slowapi==0.1.9
