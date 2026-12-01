@@ -77,7 +77,7 @@ export function StatsCards() {
         sub={`总计 ${data.total_items.toLocaleString()} 条`}
       />
       <StatCard
-        label="运行中任务"
+        label="活跃任务"
         value={data.tasks.active}
         icon={<Zap className="h-5 w-5" />}
         sub={
