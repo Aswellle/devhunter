@@ -879,6 +879,34 @@ class ThreadRepository:
             result.append(d)
         return result
 
+    def list_split_decisions(self, limit: int = 500) -> list[dict[str, Any]]:
+        """人工拆分决策（含已重放），供增量聚合避免把拆出的条目合回去。
+
+        与待重放队列不同：重放完成后约束依然成立——重建只保证拆开状态，
+        下一次定时合并若重新合入，等于撤销用户纠正。
+        """
+        with get_db() as conn:
+            rows = conn.execute(
+                """SELECT * FROM thread_manual_decisions
+                   WHERE decision_type = 'split'
+                   ORDER BY created_at DESC
+                   LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        result: list[dict[str, Any]] = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["item_ids"] = json.loads(d["item_ids"])
+            except Exception:
+                d["item_ids"] = []
+            try:
+                d["payload"] = json.loads(d["payload_json"])
+            except Exception:
+                d["payload"] = {}
+            result.append(d)
+        return result
+
     def mark_manual_decision_replayed(self, decision_id: str) -> None:
         with get_db() as conn:
             conn.execute(

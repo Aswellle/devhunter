@@ -701,6 +701,7 @@ class ThreadService:
             singles = [t for t in threads if (t.get("item_count") or 0) == 1]
             item_map = thread_repo.get_thread_item_map([t["id"] for t in singles])
             tasks_by_id = {t["id"]: t for t in task_repo.list_all_tasks()}
+            split_decisions = thread_repo.list_split_decisions()
             before = thread_repo.count_live_threads()
 
             merged = 0
@@ -747,6 +748,10 @@ class ThreadService:
                 if result.action != "join" or not result.thread_id:
                     continue
                 if thread_repo.is_pair_rejected(source["id"], result.thread_id):
+                    continue
+                if self._split_decision_blocks(
+                    item.get("id"), result.thread_id, split_decisions,
+                ):
                     continue
 
                 target = by_id.get(result.thread_id)
@@ -815,6 +820,32 @@ class ThreadService:
             self._recompute_lock.release()
 
     @staticmethod
+    def _split_decision_blocks(
+        item_id: str, target_thread_id: str, decisions: list[dict],
+    ) -> bool:
+        """该条目是人工拆分移出的一方，且目标 Thread 仍含保留侧成员时禁止合并。
+
+        定时合并原先只查 thread_overrides 的 reject_merge；split 决策只在
+        整库重建时重放，于是"拆出一个条目"会在下一小时的增量合并中被无声
+        合回去。
+        """
+        if not decisions:
+            return False
+        target_members = {
+            m["id"]
+            for m in thread_repo.get_thread_item_map([target_thread_id])
+            .get(target_thread_id, [])
+        }
+        if not target_members:
+            return False
+        for decision in decisions:
+            moved = set(decision.get("item_ids") or [])
+            kept = set((decision.get("payload") or {}).get("kept_members") or [])
+            if item_id in moved and target_members & kept:
+                return True
+        return False
+
+    @staticmethod
     def _eligible_merge_target(source: dict, target: dict) -> bool:
         """
         单条 Thread 的合并方向：只能并入多条 Thread，或并入更早创建的单条
@@ -829,6 +860,25 @@ class ThreadService:
         return t_first == s_first and (target.get("id") or "") < (source.get("id") or "")
 
     def aggregate_items(
+        self,
+        item_ids: list[str],
+        title: str | None = None,
+        target_thread_id: str | None = None,
+    ) -> dict:
+        """手动聚合入口：与重建/定时合并共用同一把聚类锁。
+
+        重建在 staging 事务里长时间持有 SQLite 写锁；不拿锁的聚合会阻塞
+        到 busy_timeout 后以 "database is locked" 500 结束，而它读取的
+        目标 Thread 可能已在重建中被删除。拿不到锁时直接 409。
+        """
+        if not self._recompute_lock.acquire(blocking=False):
+            raise ConflictError("Thread 聚合正在运行，请稍后再试")
+        try:
+            return self._aggregate_items_impl(item_ids, title, target_thread_id)
+        finally:
+            self._recompute_lock.release()
+
+    def _aggregate_items_impl(
         self,
         item_ids: list[str],
         title: str | None = None,
