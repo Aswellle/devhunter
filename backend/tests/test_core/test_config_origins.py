@@ -51,3 +51,15 @@ class TestProductionOriginGuard:
             cors_origins="https://app.example.test,https://dev.example.test",
         )
         s.validate_production_secrets()
+
+
+class TestProductionSecretGuard:
+    def test_production_rejects_placeholder_secret_key(self):
+        """占位 SECRET_KEY 在生产必须拒绝启动，不能被自动替换绕过。"""
+        s = _settings(app_env="production", secret_key="change-me-in-production")
+        with pytest.raises(RuntimeError, match="SECRET_KEY"):
+            s.validate_production_secrets()
+
+    def test_development_generates_ephemeral_secret(self):
+        s = _settings(secret_key="")
+        assert len(s.secret_key) == 64

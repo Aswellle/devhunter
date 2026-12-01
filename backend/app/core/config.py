@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -102,21 +102,27 @@ class Settings(BaseSettings):
     # ── CORS ────────────────────────────────────
     cors_origins: str = "http://localhost:5173,http://localhost:3000,http://localhost:5200,http://127.0.0.1:5200"
 
-    @field_validator("secret_key")
-    @classmethod
-    def validate_or_generate_secret_key(cls, v: str) -> str:
-        """如果 secret_key 是已知默认值，自动生成一个强随机密钥"""
-        _insecure_secrets = {
+    @model_validator(mode="after")
+    def _generate_dev_secret_key(self):
+        """开发环境自动替换占位密钥；生产保留占位符交给启动校验拒绝。
+
+        旧实现放在 field_validator 里无条件替换，生产校验永远看不到
+        占位符——未设置 SECRET_KEY 的部署会静默使用临时密钥。
+        """
+        insecure = {
             "change-me-in-production",
             "change-me",
             "",
             "<请用 openssl rand -hex 32 生成>",
             "change-me-please-use-openssl-rand-hex-32",
         }
-        if v in _insecure_secrets:
-            # 生成 64 字符十六进制随机密钥（256 位熵）
-            return secrets.token_hex(32)
-        return v
+        if self.secret_key in insecure and not self.is_production:
+            self.secret_key = secrets.token_hex(32)
+            logger.warning(
+                "SECRET_KEY not configured; generated an ephemeral key "
+                "(sessions will reset on restart)"
+            )
+        return self
 
     @field_validator("db_path")
     @classmethod

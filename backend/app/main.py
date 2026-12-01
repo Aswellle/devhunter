@@ -62,9 +62,11 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    # F10: docs/redoc 在生产环境关闭，避免未认证暴露完整 API schema
+    # F10: docs/redoc 在生产环境关闭，避免未认证暴露完整 API schema；
+    # openapi.json 同属 schema 暴露面（docs 关闭后它仍匿名可读），一并关闭
     docs_url = None if settings.is_production else "/docs"
     redoc_url = None if settings.is_production else "/redoc"
+    openapi_url = None if settings.is_production else "/openapi.json"
 
     app = FastAPI(
         title="DevHunter API",
@@ -72,6 +74,7 @@ def create_app() -> FastAPI:
         version="1.0.0",
         docs_url=docs_url,
         redoc_url=redoc_url,
+        openapi_url=openapi_url,
         lifespan=lifespan,
     )
 
