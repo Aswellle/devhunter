@@ -4,15 +4,16 @@ app/api/auth.py
 """
 import threading
 import time
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi import HTTPException, Response, status
 
-from app.api.deps import require_auth
+from app.api.deps import require_auth_payload
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
 from app.core.rate_limit import limiter
-from app.core.security import login
+from app.core.security import login, revoke_session
 from app.schemas.auth import LoginRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -94,8 +95,21 @@ def do_login(request: Request, body: LoginRequest, response: Response):
 
 
 @router.post("/logout")
-def do_logout(response: Response, _: str = Depends(require_auth)):
-    """清除 httpOnly Cookie，注销登录"""
+def do_logout(
+    response: Response,
+    payload: dict = Depends(require_auth_payload),
+):
+    """注销登录：服务端吊销当前 token，再清除 httpOnly Cookie"""
+    jti = payload.get("jti")
+    if jti:
+        exp = payload.get("exp")
+        if isinstance(exp, (int, float)):
+            expires_at = datetime.fromtimestamp(exp, tz=timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
+        else:
+            expires_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        revoke_session(jti, expires_at)
     response.delete_cookie(
         key=TOKEN_COOKIE_NAME,
         httponly=True,

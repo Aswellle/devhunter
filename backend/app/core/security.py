@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import logging
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
@@ -21,6 +22,50 @@ _ADMIN_USERNAME = settings.auth_username
 # 机器访问令牌的派生域（换域 = 全量吊销重发）
 _MACHINE_TOKEN_DOMAIN = b"devhunter-machine-access-v1"
 
+# 会话凭据版本域：密码变更后旧 JWT 立即失效
+_CREDENTIAL_DOMAIN = b"devhunter-credential-version-v1"
+
+
+def credential_version() -> str:
+    """当前密码对应的凭据版本（SHA256 截断，写入 JWT 的 cv 声明）。
+
+    密码变更 → cv 变化 → 所有旧会话在下一次请求时被拒绝，无需维护
+    密码历史；SECRET_KEY 轮换同样使 cv 变化。
+    """
+    return hmac.new(
+        settings.secret_key.encode("utf-8"),
+        _CREDENTIAL_DOMAIN + settings.auth_password.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:16]
+
+
+def revoke_session(jti: str, expires_at: str) -> None:
+    """注销单个会话：jti 进入拒绝表，直到原 token 过期。"""
+    from app.core.database import get_db
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with get_db() as conn:
+        conn.execute(
+            """INSERT OR IGNORE INTO user_session_revocations
+               (jti, expires_at, revoked_at) VALUES (?, ?, ?)""",
+            (jti, expires_at, now),
+        )
+        # 顺带清理已过期条目，表规模与活跃会话数同阶
+        conn.execute(
+            "DELETE FROM user_session_revocations WHERE expires_at <= ?", (now,),
+        )
+
+
+def is_session_revoked(jti: str) -> bool:
+    """会话是否已注销（每次查库，撤销立即生效）。"""
+    from app.core.database import get_db
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM user_session_revocations WHERE jti = ?", (jti,),
+        ).fetchone()
+    return row is not None
+
 
 def verify_password(plain_password: str) -> bool:
     """验证明文密码是否与配置密码一致（timing-safe 比较）"""
@@ -28,11 +73,16 @@ def verify_password(plain_password: str) -> bool:
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    """生成 JWT access token"""
+    """生成 JWT access token
+
+    携带 jti（可单独注销）与 cv（密码版本，密码变更即全量失效）。
+    """
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=settings.jwt_expire_minutes)
     )
+    to_encode.setdefault("jti", uuid.uuid4().hex)
+    to_encode.setdefault("cv", credential_version())
     to_encode["exp"] = expire
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.jwt_algorithm)
 

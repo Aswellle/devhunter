@@ -5,50 +5,67 @@ FastAPI 依赖注入：认证中间件
 from fastapi import Cookie, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.core.exceptions import UnauthorizedError
 from app.core.config import settings
-from app.core.security import decode_token, verify_machine_token, verify_machine_or_api_token
+from app.core.exceptions import UnauthorizedError
+from app.core.security import (
+    credential_version,
+    decode_token,
+    is_session_revoked,
+    verify_machine_or_api_token,
+)
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 _TOKEN_COOKIE = "devhunter_token"
 
 
-def require_auth(
+def _unauthorized(message: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail={"code": "UNAUTHORIZED", "message": message},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _validate_user_token(token: str) -> dict:
+    """校验用户 JWT：签名/过期 → 主体 → 密码版本 → 会话注销。"""
+    payload = decode_token(token)
+    sub = payload.get("sub")
+    if not sub:
+        raise UnauthorizedError("Invalid token payload")
+    # 单用户模型：主体必须是当前配置的用户名，外来签名密钥签发的
+    # 同 secret 实例令牌也不能混用。
+    if sub != settings.auth_username:
+        raise UnauthorizedError("Invalid token subject")
+    # cv 为密码版本：AUTH_PASSWORD 变更后旧 token 立即失效
+    if payload.get("cv") != credential_version():
+        raise UnauthorizedError("Session expired, please log in again")
+    jti = payload.get("jti")
+    if jti and is_session_revoked(jti):
+        raise UnauthorizedError("Session has been logged out")
+    return payload
+
+
+def require_auth_payload(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     token_cookie: str | None = Cookie(None, alias=_TOKEN_COOKIE),
-) -> str:
+) -> dict:
+    """验证用户 Token 并返回完整 payload（logout 需要 jti/exp）。"""
+    token = credentials.credentials if credentials else token_cookie
+    if not token:
+        raise _unauthorized("Missing authentication token")
+    try:
+        return _validate_user_token(token)
+    except UnauthorizedError as e:
+        raise _unauthorized(str(e))
+
+
+def require_auth(payload: dict = Depends(require_auth_payload)) -> str:
     """
     验证 Token：优先从 Authorization Header 读取，否则从 Cookie 读取。
     返回 subject（用户名）。无 Token 或 Token 无效时抛出 401。
     """
-    token = None
-
-    # 优先从 Bearer Header
-    if credentials:
-        token = credentials.credentials
-    # 备选：从 httpOnly Cookie
-    elif token_cookie:
-        token = token_cookie
-
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "UNAUTHORIZED", "message": "Missing authentication token"},
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    try:
-        payload = decode_token(token)
-        sub = payload.get("sub")
-        if not sub:
-            raise UnauthorizedError("Invalid token payload")
-        return sub
-    except UnauthorizedError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"code": "UNAUTHORIZED", "message": str(e)},
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    return payload.get("sub") or ""
 
 
 def require_machine_access(
@@ -82,4 +99,6 @@ def require_machine_access(
         subject = verify_machine_or_api_token(token)
         if subject:
             return subject
-    return require_auth(credentials=credentials, token_cookie=token_cookie)
+    return require_auth_payload(
+        credentials=credentials, token_cookie=token_cookie,
+    )["sub"]
