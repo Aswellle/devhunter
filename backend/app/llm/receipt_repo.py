@@ -2,11 +2,15 @@
 app/llm/receipt_repo.py
 model_receipts 表的数据访问层：LLM 付费回执的落账与复用查询。
 """
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 
 from app.core.database import get_db
+
+# 异常文本里可能带 ?token=... 的 URL（出口/代理地址），落库前先脱敏
+_TOKEN_QUERY_RE = re.compile(r"(token=)[A-Za-z0-9_\-\.]{4,}")
 
 
 def _now_iso() -> str:
@@ -69,10 +73,13 @@ class ModelReceiptRepository:
             )
 
     def fail(self, receipt_id: str, error: str) -> None:
+        safe_error = _TOKEN_QUERY_RE.sub(
+            lambda m: m.group(1) + "***", str(error)[:500],
+        )
         with get_db() as conn:
             conn.execute(
                 "UPDATE model_receipts SET status = 'failed', error = ? WHERE id = ?",
-                (error[:500], receipt_id),
+                (safe_error, receipt_id),
             )
 
     def tokens_since(self, since_iso: str) -> int:

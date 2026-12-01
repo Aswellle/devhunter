@@ -33,8 +33,18 @@ logger = logging.getLogger(__name__)
 _ANTHROPIC_VERSION = "2023-06-01"
 
 
-def _prompt_hash(model: str, system: str, prompt: str) -> str:
-    return hashlib.sha256(f"{model}\x00{system}\x00{prompt}".encode("utf-8")).hexdigest()
+def _prompt_hash(
+    model: str, system: str, prompt: str,
+    *, base_url: str = "", api_protocol: str = "", api_key: str = "",
+) -> str:
+    """结果复用键：服务商身份（协议/地址/密钥指纹）也参与哈希。
+
+    只按模型名做键时，切换服务商但模型同名会复用上一家的输出。
+    密钥只以 SHA256 截断指纹参与，不落明文。
+    """
+    key_fp = hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:8] if api_key else ""
+    material = "\x00".join((api_protocol, base_url, model, key_fp, system, prompt))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
 def _friendly_http_error(status_code: int, body_text: str) -> str:
@@ -141,13 +151,30 @@ class LLMProvider:
                     )
         return self._client
 
+    def _guard_url(self, url: str) -> None:
+        """LLM 出口的 SSRF 预检（fail-closed）。
+
+        base_url 可由配置页逐请求提交，且请求会携带已存 API Key；
+        不校验就等于把密钥送往任意主机（含回环/内网）。测试注入的
+        MockTransport 不发起真实连接，跳过 DNS 预检。
+        """
+        if self._test_transport is not None:
+            return
+        from app.core.ssrf import resolve_and_validate_url
+
+        ok, reason, _ = resolve_and_validate_url(url)
+        if not ok:
+            raise ValueError(f"SSRF blocked: {reason}")
+
     def _openai_chat(
         self, api_key: str, base_url: str, model: str,
         system: str, prompt: str, max_tokens: int, temperature: float,
     ) -> tuple[str, int, int]:
         """OpenAI 兼容协议：POST {base}/chat/completions → (正文, 输入, 输出)"""
+        url = base_url.rstrip("/") + "/chat/completions"
+        self._guard_url(url)
         response = self._get_client().post(
-            base_url.rstrip("/") + "/chat/completions",
+            url,
             headers={"Authorization": f"Bearer {api_key}"},
             json={
                 "model": model,
@@ -182,8 +209,10 @@ class LLMProvider:
         }
         if system:
             payload["system"] = system
+        url = base_url.rstrip("/") + "/v1/messages"
+        self._guard_url(url)
         response = self._get_client().post(
-            base_url.rstrip("/") + "/v1/messages",
+            url,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "anthropic-version": _ANTHROPIC_VERSION,
@@ -267,7 +296,12 @@ class LLMProvider:
             )
             return None
 
-        prompt_hash = _prompt_hash(cfg.model, system, prompt)
+        prompt_hash = _prompt_hash(
+            cfg.model, system, prompt,
+            base_url=cfg.base_url,
+            api_protocol=cfg.api_protocol,
+            api_key=cfg.api_key,
+        )
         cached = model_receipt_repo.find_done_result(cfg.model, prompt_hash)
         if cached is not None:
             logger.debug("LLM result reused for purpose=%s", purpose)
@@ -321,6 +355,14 @@ class LLMProvider:
             return {"ok": False, "message": "请先填写 API Key", "model": model or None, "latency_ms": None}
         if not base_url:
             return {"ok": False, "message": "请先填写接口地址", "model": model or None, "latency_ms": None}
+        # 诊断请求同样会消耗服务商配额；预算耗尽时不再发出
+        if self.remaining_budget() < 16:
+            return {
+                "ok": False,
+                "message": "今日 token 预算已用尽，无法发送测试请求",
+                "model": model or None,
+                "latency_ms": None,
+            }
 
         started = time.monotonic()
         try:
@@ -368,6 +410,7 @@ class LLMProvider:
             headers = {"Authorization": f"Bearer {api_key}"}
 
         try:
+            self._guard_url(url)
             response = self._get_client().get(url, headers=headers)
             response.raise_for_status()
             data = response.json()
