@@ -47,11 +47,18 @@ export function FeedbackManager() {
 
       {listQuery.isLoading && (
         <div className="flex justify-center py-6" role="status" aria-live="polite">
-          <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+          <Loader2 className="h-5 w-5 animate-spin text-gray-500" />
         </div>
       )}
 
-      {!listQuery.isLoading && rows.length === 0 && (
+      {!listQuery.isLoading && listQuery.isError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          屏蔽记录加载失败。
+          <button onClick={() => listQuery.refetch()} className="ml-2 underline">重试</button>
+        </div>
+      )}
+
+      {!listQuery.isLoading && !listQuery.isError && rows.length === 0 && (
         <Empty title="暂无屏蔽记录" description="在「为你推荐」里点「不感兴趣」后，可在这里撤销。" />
       )}
 
@@ -66,7 +73,7 @@ export function FeedbackManager() {
                   </span>
                   <span className="text-sm truncate">{row.target_value}</span>
                 </div>
-                <div className="text-xs text-gray-400 mt-0.5">
+                <div className="text-xs text-gray-500 mt-0.5">
                   {row.created_at}
                   {row.reason ? ` · ${row.reason}` : ''}
                 </div>

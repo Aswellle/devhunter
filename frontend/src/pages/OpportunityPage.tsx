@@ -17,6 +17,7 @@ import { opportunitiesApi } from '../api/opportunities'
 import { queryKeys } from '../api/queryKeys'
 import { errorMessage } from '../api/client'
 import { Empty } from '../components/ui/Empty'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Spinner } from '../components/ui/Spinner'
 import { SafeExternalLink } from '../components/ui/SafeExternalLink'
 import type { Opportunity, OpportunityStatus, OpportunityType } from '../types'
@@ -65,6 +66,8 @@ export function OpportunityPage() {
   const originThread = params.get('thread')
   const [statusFilter, setStatusFilter] = useState<OpportunityStatus | ''>('')
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({})
+  // 删除会连带销毁笔记/标签/提醒与审计记录，必须二次确认
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
 
   const listQuery = useQuery({
     queryKey: queryKeys.opportunities.list(statusFilter || undefined),
@@ -163,7 +166,14 @@ export function OpportunityPage() {
 
       {listQuery.isLoading && <div className="flex justify-center py-16"><Spinner /></div>}
 
-      {!listQuery.isLoading && (listQuery.data?.length ?? 0) === 0 && (
+      {!listQuery.isLoading && listQuery.isError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          机会列表加载失败。
+          <button onClick={() => listQuery.refetch()} className="ml-2 underline">重试</button>
+        </div>
+      )}
+
+      {!listQuery.isLoading && !listQuery.isError && (listQuery.data?.length ?? 0) === 0 && (
         <Empty
           title="还没有机会"
           description="把值得跟进的条目或热点加进来，按收件箱 → 调研 → 计划 → 进行 → 交付推进。"
@@ -216,7 +226,7 @@ export function OpportunityPage() {
                               原始证据
                             </SafeExternalLink>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-gray-400">
+                            <span className="inline-flex items-center gap-1 text-gray-500">
                               <ExternalLink className="h-3 w-3" />
                               证据链接不可用
                             </span>
@@ -245,8 +255,8 @@ export function OpportunityPage() {
                           ))}
                         </select>
                         <button
-                          onClick={() => deleteMutation.mutate(opp.id)}
-                          className="text-xs text-gray-400 hover:text-danger px-2 py-1"
+                          onClick={() => setPendingDelete({ id: opp.id, title: opp.title })}
+                          className="text-xs text-gray-500 hover:text-danger px-2 py-1"
                         >
                           删除
                         </button>
@@ -325,6 +335,19 @@ export function OpportunityPage() {
           )
         })}
       </div>
+      {pendingDelete && (
+        <ConfirmDialog
+          title="删除机会"
+          message={`确定删除「${pendingDelete.title}」？笔记、标签、提醒与审计记录将一并删除，且无法恢复。`}
+          confirmText="删除"
+          variant="danger"
+          onConfirm={() => {
+            deleteMutation.mutate(pendingDelete.id)
+            setPendingDelete(null)
+          }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   )
 }
