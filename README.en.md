@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="frontend/src/assets/hero.png" width="120" alt="DevHunter logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/mark-dark.svg" />
+  <img src=".github/assets/brand/mark.svg" width="112" alt="DevHunter logo" />
+</picture>
 
 # 🔍 DevHunter
 
@@ -17,7 +20,10 @@ Configure a crawl task once and DevHunter watches 28+ platforms for you — Hack
 
 [Quick Start](#quick-start) · [Highlights](#highlights) · [How It Works](#how-it-works) · [Sources](#supported-sources) · [**简体中文**](./README.md)
 
-<img src=".github/assets/dashboard.png" alt="DevHunter dashboard: crawl stats, daily picks and trends" width="880" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/lockup-dark.svg" />
+  <img src=".github/assets/brand/lockup.svg" width="880" alt="DevHunter — Intelligence Convergence" />
+</picture>
 
 </div>
 
@@ -40,30 +46,36 @@ It's not another scraping framework — it's a **complete, batteries-included sy
 <table>
   <tr>
     <td width="50%" align="center">
+      <img src=".github/assets/dashboard.png" alt="Dashboard: crawl stats, daily picks and trends" width="100%" /><br/>
+      <sub><b>📊 Dashboard</b> · stats / daily picks / trends</sub>
+    </td>
+    <td width="50%" align="center">
       <img src=".github/assets/items-source.png" alt="Item list: search, filters, grouped by source" width="100%" /><br/>
       <sub><b>📥 Items</b> · search / filters / grouped by source</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/threads.png" alt="Hot threads: detail, hotness momentum, storyline relations" width="100%" /><br/>
       <sub><b>🧵 Hot threads</b> · thread detail / hotness / storyline relations</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/wizard.png" alt="Wizard: automatic structure discovery" width="100%" /><br/>
       <sub><b>🧙 Wizard</b> · auto-discovery, zero selector knowledge</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/execution.png" alt="Live execution stream over SSE" width="100%" /><br/>
       <sub><b>⚡ Execution stream</b> · every step over SSE + raw log</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/market.png" alt="Template marketplace" width="100%" /><br/>
       <sub><b>🏪 Marketplace</b> · 33 presets, one click each</sub>
     </td>
-    <td width="50%" align="center">
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <br/><br/>
       <b>🌐 Plus 25 preset templates ready to go</b><br/>
       <sub>Hacker News · GitHub Trending · V2EX · Juejin<br/>sspai · Bilibili · Zhihu · Product Hunt · Reddit …</sub><br/><br/>
@@ -98,7 +110,7 @@ Share your tuned crawl configs as templates and enable community templates with 
 
 ### 🎯 Explainable recommendations that improve with use
 
-A recommendation pipeline of candidates → multi-factor scoring → diversification → **stated reasons**. The labeling assistant on the profile page shows why each item surfaced and lets you score simple pairwise preferences. The dashboard's daily picks and trend chart keep the system transparent (see the hero screenshot).
+A recommendation pipeline of candidates → multi-factor scoring → diversification → **stated reasons**. The labeling assistant on the profile page shows why each item surfaced and lets you score simple pairwise preferences. The dashboard's daily picks and trend chart keep the system transparent (see the dashboard screenshot).
 
 ---
 

@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="frontend/src/assets/hero.png" width="120" alt="DevHunter logo" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/mark-dark.svg" />
+  <img src=".github/assets/brand/mark.svg" width="112" alt="DevHunter logo" />
+</picture>
 
 # 🔍 DevHunter
 
@@ -17,7 +20,10 @@
 
 [快速启动](#快速启动) · [功能亮点](#功能亮点) · [工作原理](#工作原理) · [数据源](#支持的数据源) · [**English**](./README.en.md)
 
-<img src=".github/assets/dashboard.png" alt="DevHunter 数据概览：采集统计、为你推荐与趋势图" width="880" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/lockup-dark.svg" />
+  <img src=".github/assets/brand/lockup.svg" width="880" alt="DevHunter — Intelligence Convergence" />
+</picture>
 
 </div>
 
@@ -40,30 +46,36 @@ RSS 阅读器解决不了（很多平台没有 Feed，也没有去重和搜索�
 <table>
   <tr>
     <td width="50%" align="center">
+      <img src=".github/assets/dashboard.png" alt="数据概览：采集统计、为你推荐与趋势图" width="100%" /><br/>
+      <sub><b>📊 数据概览</b> · 采集统计 / 每日精选 / 趋势图</sub>
+    </td>
+    <td width="50%" align="center">
       <img src=".github/assets/items-source.png" alt="采集结果列表：搜索、多维筛选、按数据源分组" width="100%" /><br/>
       <sub><b>📥 采集结果</b> · 搜索 / 多维筛选 / 按源分组</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/threads.png" alt="热点聚合：Thread 详情、热度动量、同一故事线关联" width="100%" /><br/>
       <sub><b>🧵 热点聚合</b> · Thread 详情 / 热度动量 / 故事线关联</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/wizard.png" alt="三步向导：自动发现网站内容结构" width="100%" /><br/>
       <sub><b>🧙 三步向导</b> · 自动发现结构，零 Selector 知识</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/execution.png" alt="实时执行流：SSE 推送每个执行步骤" width="100%" /><br/>
       <sub><b>⚡ 实时执行流</b> · SSE 全链路步骤 + 原始日志</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/market.png" alt="预设来源库：按类别浏览并一键启用" width="100%" /><br/>
       <sub><b>📚 预设来源库</b> · 33 个预设模板一键接入</sub>
     </td>
-    <td width="50%" align="center">
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <br/><br/>
       <b>🌐 还有 33 个预设模板等你接入</b><br/>
       <sub>Hacker News · GitHub Trending · V2EX · 掘金 · 少数派 · B 站<br/>知乎 · Product Hunt · X（推特）· GitHub 官方 API · Reddit 官方 API ……</sub><br/><br/>
@@ -98,7 +110,7 @@ RSS 阅读器解决不了（很多平台没有 Feed，也没有去重和搜索�
 
 ### 🎯 越用越准的推荐（可解释）
 
-基于阅读行为的推荐引擎：候选 → 多因子评分 → 多样性处理 → **给出推荐理由**。配合画像页的标注助手，你可以看到每一条"为什么给你看这个"，还有简单的胜负标注来量化推荐质量。仪表盘的「为你推荐」卡片与趋势图让系统状态一目了然（见首屏截图）。
+基于阅读行为的推荐引擎：候选 → 多因子评分 → 多样性处理 → **给出推荐理由**。配合画像页的标注助手，你可以看到每一条"为什么给你看这个"，还有简单的胜负标注来量化推荐质量。仪表盘的「为你推荐」卡片与趋势图让系统状态一目了然（见仪表盘截图）。
 
 ---
 
