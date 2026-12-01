@@ -101,7 +101,7 @@ class ExecutionRepository:
                     items_created = ?,
                     items_deduped = ?,
                     last_error_code = COALESCE(?, last_error_code)
-                WHERE id = ?
+                WHERE id = ? AND status = 'running'
                 """,
                 (
                     data.get("status", "failure"),
@@ -124,7 +124,6 @@ class ExecutionRepository:
         else:
             with get_db() as db_conn:
                 _do_finalize(db_conn)
-
         return self.get(exec_id)
 
     def transition_to(
