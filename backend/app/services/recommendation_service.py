@@ -122,10 +122,7 @@ class RecommendationService:
         user_topics = user_topics_repo.get_all_topics_with_weights()
         topic_tokens_map: dict[str, float] = {topic: weight for topic, weight in user_topics}
 
-        # 2. 获取亲缘度映射
-        affinity_map = user_affinity_repo.get_all_affinities_map()
-
-        # 2.5 负反馈：用户明确拒绝过的内容不再推荐。
+        # 2. 负反馈：用户明确拒绝过的内容不再推荐。
         #     旧实现只把反馈写进 user_negative_feedback 表，打分循环从不读取，
         #     前端也没有入口——"不感兴趣"保存后完全不起作用。
         #     语义：not_interested / mute_topic 隐藏该条目本身；
@@ -159,9 +156,12 @@ class RecommendationService:
         candidate_heap: list[tuple[float, int, dict]] = []  # (score, seq, item)
         heap_seq = 0
         page = 1
+        after: tuple[str, str] | None = None
         while page <= _MAX_PAGES:
-            items, _total = item_repo.query(
-                page=page, per_page=_PAGE_SIZE, created_after=cutoff_date,
+            # keyset 分页：每页只回到上一页末尾的 (created_at, id)，
+            # 不重复 COUNT，也不扫描前 N-1 页
+            items = item_repo.list_recent_after(
+                cutoff_date, after=after, limit=_PAGE_SIZE,
             )
             if not items:
                 break
@@ -188,7 +188,6 @@ class RecommendationService:
                 score, score_details = self._compute_item_score_details(
                     item=item,
                     topic_tokens_map=topic_tokens_map,
-                    affinity_map=affinity_map,
                     task_affinities=task_affinities,
                     platform_affinities=platform_affinities,
                     config=config,
@@ -210,6 +209,8 @@ class RecommendationService:
 
             if len(items) < _PAGE_SIZE:
                 break
+            last = items[-1]
+            after = (last["created_at"], last["id"])
             page += 1
 
         # 6. 按得分降序（全局 Top-K，跨所有页正确）
@@ -313,7 +314,6 @@ class RecommendationService:
         self,
         item: dict,
         topic_tokens_map: dict[str, float],
-        affinity_map: dict[str, float],
         task_affinities: dict[str, float],
         platform_affinities: dict[str, float],
         config: dict,
@@ -325,7 +325,6 @@ class RecommendationService:
         return self._compute_item_score_details(
             item=item,
             topic_tokens_map=topic_tokens_map,
-            affinity_map=affinity_map,
             task_affinities=task_affinities,
             platform_affinities=platform_affinities,
             config=config,
@@ -336,7 +335,6 @@ class RecommendationService:
         self,
         item: dict,
         topic_tokens_map: dict[str, float],
-        affinity_map: dict[str, float],
         task_affinities: dict[str, float],
         platform_affinities: dict[str, float],
         config: dict,

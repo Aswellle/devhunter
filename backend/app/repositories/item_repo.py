@@ -190,6 +190,40 @@ class ItemRepository:
         with get_db() as conn:
             return conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
 
+    def list_recent_after(
+        self,
+        created_after: str,
+        after: tuple[str, str] | None = None,
+        limit: int = 500,
+    ) -> list[dict]:
+        """按 (created_at, id) 倒序 keyset 分页读取条目（推荐候选扫描用）。
+
+        offset 分页在第 N 页会重复扫描并跳过前 N-1 页；keyset 每页只回到
+        上一次的锚点，页数增加不放大单页成本。
+        """
+        conditions = ["i.created_at >= ?"]
+        params: list[Any] = [created_after]
+        if after is not None:
+            conditions.append(
+                "(i.created_at < ? OR (i.created_at = ? AND i.id < ?))"
+            )
+            params.extend([after[0], after[0], after[1]])
+        where = "WHERE " + " AND ".join(conditions)
+        with get_db() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT i.*, t.name AS task_name, sf.name AS star_folder_name
+                FROM items i
+                LEFT JOIN tasks t ON i.task_id = t.id
+                LEFT JOIN star_folders sf ON sf.id = i.star_folder_id
+                {where}
+                ORDER BY i.created_at DESC, i.id DESC
+                LIMIT ?
+                """,
+                params + [limit],
+            ).fetchall()
+        return [_row_to_dict(r) for r in rows]
+
     def query(
         self,
         task_id: str | None = None,

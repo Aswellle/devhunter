@@ -26,7 +26,6 @@ def _details(**overrides):
     kwargs = dict(
         item=item,
         topic_tokens_map={},
-        affinity_map={},
         task_affinities={},
         platform_affinities={},
         config={
@@ -154,8 +153,7 @@ class TestScoreNormalization:
             total, details = svc._compute_item_score_details(
                 item=item,
                 topic_tokens_map={"gpt": 1.0},
-                affinity_map={},
-                task_affinities={"t1": 1.0},
+                        task_affinities={"t1": 1.0},
                 platform_affinities={"HN": 1.0},
                 config=self._config_from(preset),
                 engagement_stats_map={"i1": {"view_count": 5, "avg_dwell_seconds": 60}},
@@ -269,14 +267,23 @@ class TestBoundedCandidateScoring:
                 "task_name": "Hacker News",
                 "published_at": "2026-01-01T00:00:00Z",
                 "fetched_at": "2026-01-01T00:00:00Z",
+                "created_at": "2026-01-01T00:00:00Z",
             })
 
-        def fake_query(page=1, per_page=500, created_after=None, **kwargs):
-            start = (page - 1) * per_page
-            chunk = items[start:start + per_page]
-            return chunk, total
+        ordered = sorted(items, key=lambda x: x["id"], reverse=True)
 
-        monkeypatch.setattr("app.repositories.item_repo.item_repo.query", fake_query)
+        def fake_list_recent_after(created_after, after=None, limit=500):
+            if after is None:
+                return ordered[:limit]
+            start = next(
+                i for i, item in enumerate(ordered) if item["id"] == after[1]
+            ) + 1
+            return ordered[start:start + limit]
+
+        monkeypatch.setattr(
+            "app.repositories.item_repo.item_repo.list_recent_after",
+            fake_list_recent_after,
+        )
 
         import app.services.recommendation_service as rec_module
 
