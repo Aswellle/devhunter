@@ -42,34 +42,54 @@ It's not another scraping framework — it's a **complete, batteries-included sy
       <sub><b>📊 Dashboard</b> · stats / daily picks / trends</sub>
     </td>
     <td width="50%" align="center">
-      <img src=".github/assets/items-source.png" alt="Item list: search, filters, grouped by source" width="100%" /><br/>
-      <sub><b>📥 Items</b> · search / filters / grouped by source</sub>
+      <img src=".github/assets/recommend.png" alt="Daily picks with recommendation reasons and match scores" width="100%" /><br/>
+      <sub><b>🎯 Daily picks</b> · reasons / match scores / personalization</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src=".github/assets/threads.png" alt="Hot threads: detail, hotness momentum, storyline relations" width="100%" /><br/>
-      <sub><b>🧵 Hot threads</b> · thread detail / hotness / storyline relations</sub>
+      <img src=".github/assets/items-source.png" alt="Item list: search, filters, grouped by source" width="100%" /><br/>
+      <sub><b>📥 Items</b> · search / filters / grouped by source</sub>
     </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/threads.png" alt="Hot threads: cross-platform clustering, reasons and storyline links" width="100%" /><br/>
+      <sub><b>🧵 Hot threads</b> · cross-platform merge / cluster reasons / storylines</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/opportunities.png" alt="Opportunity board: turn items or threads into tracked opportunities" width="100%" /><br/>
+      <sub><b>💡 Opportunity board</b> · status flow / priority / tags / audit</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/cloud.png" alt="Result cloud: a floating word cloud clustered by heat" width="100%" /><br/>
+      <sub><b>☁️ Result cloud</b> · clustered word cloud</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/tasks.png" alt="Task management: schedules and live status of crawl tasks" width="100%" /><br/>
+      <sub><b>🗂 Tasks</b> · cron schedules / live status / templates</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/market.png" alt="Template marketplace" width="100%" /><br/>
+      <sub><b>🏪 Preset library</b> · 33 presets, one click each</sub>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/wizard.png" alt="Wizard: automatic structure discovery" width="100%" /><br/>
       <sub><b>🧙 Wizard</b> · auto-discovery, zero selector knowledge</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src=".github/assets/execution.png" alt="Live execution stream over SSE" width="100%" /><br/>
       <sub><b>⚡ Execution stream</b> · every step over SSE + raw log</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src=".github/assets/market.png" alt="Template marketplace" width="100%" /><br/>
-      <sub><b>🏪 Marketplace</b> · 33 presets, one click each</sub>
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <br/><br/>
-      <b>🌐 Plus 25 preset templates ready to go</b><br/>
+      <b>🌐 Plus 33 preset templates ready to go</b><br/>
       <sub>Hacker News · GitHub Trending · V2EX · Juejin<br/>sspai · Bilibili · Zhihu · Product Hunt · Reddit …</sub><br/><br/>
       <a href="#quick-start"><b>Get started →</b></a><br/><br/>
     </td>

@@ -42,28 +42,48 @@ RSS 阅读器解决不了（很多平台没有 Feed，也没有去重和搜索�
       <sub><b>📊 数据概览</b> · 采集统计 / 每日精选 / 趋势图</sub>
     </td>
     <td width="50%" align="center">
+      <img src=".github/assets/recommend.png" alt="今日推荐：推荐理由、匹配分与个性化信息流" width="100%" /><br/>
+      <sub><b>🎯 今日推荐</b> · 推荐理由 / 匹配分 / 越用越准</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
       <img src=".github/assets/items-source.png" alt="采集结果列表：搜索、多维筛选、按数据源分组" width="100%" /><br/>
       <sub><b>📥 采集结果</b> · 搜索 / 多维筛选 / 按源分组</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
-      <img src=".github/assets/threads.png" alt="热点聚合：Thread 详情、热度动量、同一故事线关联" width="100%" /><br/>
-      <sub><b>🧵 热点聚合</b> · Thread 详情 / 热度动量 / 故事线关联</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src=".github/assets/wizard.png" alt="三步向导：自动发现网站内容结构" width="100%" /><br/>
-      <sub><b>🧙 三步向导</b> · 自动发现结构，零 Selector 知识</sub>
+      <img src=".github/assets/threads.png" alt="热点聚合：跨平台 Thread、聚类解释与同一故事线关联" width="100%" /><br/>
+      <sub><b>🧵 热点聚合</b> · 跨平台合并 / 聚类解释 / 故事线</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src=".github/assets/execution.png" alt="实时执行流：SSE 推送每个执行步骤" width="100%" /><br/>
-      <sub><b>⚡ 实时执行流</b> · SSE 全链路步骤 + 原始日志</sub>
+      <img src=".github/assets/opportunities.png" alt="机会板：把条目或 Thread 转为可追踪的机会" width="100%" /><br/>
+      <sub><b>💡 机会板</b> · 状态流转 / 优先级 / 标签 / 审计</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/cloud.png" alt="结果云：按热度聚簇的浮动词云" width="100%" /><br/>
+      <sub><b>☁️ 结果云</b> · 聚类词云 / 同题聚簇</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/tasks.png" alt="任务管理：多源采集任务的调度与执行状态" width="100%" /><br/>
+      <sub><b>🗂 任务管理</b> · Cron 调度 / 实时状态 / 模板来源</sub>
     </td>
     <td width="50%" align="center">
       <img src=".github/assets/market.png" alt="预设来源库：按类别浏览并一键启用" width="100%" /><br/>
       <sub><b>📚 预设来源库</b> · 33 个预设模板一键接入</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src=".github/assets/wizard.png" alt="三步向导：自动发现网站内容结构" width="100%" /><br/>
+      <sub><b>🧙 三步向导</b> · 自动发现结构，零 Selector 知识</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src=".github/assets/execution.png" alt="实时执行流：SSE 推送每个执行步骤" width="100%" /><br/>
+      <sub><b>⚡ 实时执行流</b> · SSE 全链路步骤 + 原始日志</sub>
     </td>
   </tr>
   <tr>
