@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.core.database import get_db
+from app.core.database import get_db, transaction
 from app.repositories.item_repo import item_repo
 from app.repositories.task_repo import task_repo
 from app.services.thread_service import thread_service
@@ -408,3 +408,46 @@ class TestRecomputeOrphanSweep:
                 "SELECT COUNT(*) FROM thread_items WHERE item_id = ?", (late["id"],)
             ).fetchone()[0]
         assert links == 1, "补聚后的条目应恰好归属一个 Thread"
+
+    def test_final_sweep_reuses_staging_connection(self, monkeypatch):
+        """回归：兜底扫描必须复用 staging 连接。
+
+        另开连接只能看到事务提交前的旧投影：重放快照里刚聚类的条目在旧
+        投影中仍是 thread_id=NULL，会被兜底扫描当成孤儿二次聚类——同一
+        条目挂上第二个 Thread，反向镜像校验失败，整次重建回滚。
+        """
+        task_id = _task_id()
+        items = _items(task_id, 2, title_prefix="staging base")
+        thread_service.compute_threads_for_items(items)
+        # 上次重建之后到达、尚未聚类的条目：旧投影里是孤儿，但本次快照包含它
+        late = self._insert_late_item(task_id, "staging orphan")
+
+        captured: dict = {}
+        real = item_repo.list_thread_orphans
+
+        def spy(*args, **kwargs):
+            captured["conn"] = kwargs.get("conn")
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(item_repo, "list_thread_orphans", spy)
+        result = thread_service.recompute_all_threads(window_hours=24)
+
+        assert captured.get("conn") is not None, "兜底扫描必须复用 staging 连接"
+        assert result["orphans_swept"] == 0, "快照已覆盖的条目不应被当成孤儿"
+        with get_db() as conn:
+            links = conn.execute(
+                "SELECT COUNT(*) FROM thread_items WHERE item_id = ?", (late["id"],)
+            ).fetchone()[0]
+        assert links == 1, "每条目只应有一份成员行"
+
+    def test_orphan_query_reads_rows_written_in_staging(self):
+        """list_thread_orphans(conn=...) 必须看到 staging 内刚写入的镜像。"""
+        task_id = _task_id()
+        late = self._insert_late_item(task_id, "staged view")
+        assert late["id"] in {i["id"] for i in item_repo.list_thread_orphans()}
+
+        with transaction() as conn:
+            thread_service.compute_threads_for_items([late], conn=conn)
+            staged_ids = {i["id"] for i in item_repo.list_thread_orphans(conn=conn)}
+        assert late["id"] not in staged_ids, "staging 连接应看到本次聚类写入的 thread_id"
+        assert item_repo.get(late["id"])["thread_id"], "提交后镜像落库"

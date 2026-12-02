@@ -394,7 +394,11 @@ class ItemRepository:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def list_thread_orphans(self, limit: int = 2000) -> list[dict]:
+    def list_thread_orphans(
+        self,
+        limit: int = 2000,
+        conn: sqlite3.Connection | None = None,
+    ) -> list[dict]:
         """
         未挂载 Thread 的讨论型条目（created_at 正序，聚类所需字段）。
 
@@ -402,22 +406,28 @@ class ItemRepository:
         重建被跳过聚类（compute_threads_for_items 的锁语义），且重放快照
         取自重建开始前，同样不含它们。条目型（catalog）任务的条目按设计
         不参与聚合、thread_id 恒为 NULL，不在此列。
+
+        conn：重建 staging 事务内必须传入调用方连接。另开连接只能看到
+        事务提交前的旧投影——本次重放刚聚类的条目仍是 thread_id=NULL，
+        会被兜底扫描当成孤儿二次聚类（同一 item 挂两个 Thread，触发
+        重建完整性校验回滚）。
         """
-        with get_db() as conn:
-            rows = conn.execute(
-                """
-                SELECT i.id, i.task_id, i.title, i.url, i.summary,
-                       i.published_at, i.fetched_at, i.created_at
-                FROM items i
-                JOIN tasks t ON i.task_id = t.id
-                WHERE i.thread_id IS NULL
-                  AND t.content_kind = 'discussion'
-                  AND t.deleted_at IS NULL
-                ORDER BY i.created_at ASC, i.id ASC
-                LIMIT ?
-                """,
-                (limit,),
-            ).fetchall()
+        sql = """
+            SELECT i.id, i.task_id, i.title, i.url, i.summary,
+                   i.published_at, i.fetched_at, i.created_at
+            FROM items i
+            JOIN tasks t ON i.task_id = t.id
+            WHERE i.thread_id IS NULL
+              AND t.content_kind = 'discussion'
+              AND t.deleted_at IS NULL
+            ORDER BY i.created_at ASC, i.id ASC
+            LIMIT ?
+        """
+        if conn is not None:
+            rows = conn.execute(sql, (limit,)).fetchall()
+            return [dict(r) for r in rows]
+        with get_db() as db_conn:
+            rows = db_conn.execute(sql, (limit,)).fetchall()
         return [dict(r) for r in rows]
 
     def get(self, item_id: str) -> dict | None:

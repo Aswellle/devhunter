@@ -617,7 +617,7 @@ class ThreadService:
                 # 开始前——按"thread_id 仍为 NULL 的讨论型条目"补聚一轮，
                 # 保证重建结束后讨论型条目没有永久孤儿。本线程持有锁，
                 # compute 内部的重入获取直接通过
-                orphans = item_repo.list_thread_orphans()
+                orphans = item_repo.list_thread_orphans(conn=conn)
                 if orphans:
                     logger.info(
                         "Thread recompute: sweeping %d orphan item(s) that arrived mid-recompute",
